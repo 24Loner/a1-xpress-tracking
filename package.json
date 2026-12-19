@@ -1,0 +1,20 @@
+{
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.23.1"
+  },
+  "description": "A1 Xpress Tracking, dispatch admin, and customer invoices.",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server.js",
+  "name": "courier-tracking-platform",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test",
+    "db:init": "node scripts/init-db.js",
+    "check": "node --check server.js && node --check lib/store.js && node --check api/index.js"
+  },
+  "version": "1.0.0"
+}

@@ -1,0 +1,200 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'a1xpress-test-'));
+process.env.NODE_ENV = 'test';
+delete process.env.DATABASE_URL;
+delete process.env.VERCEL;
+process.env.DATA_FILE = path.join(tmpDir, 'db.json');
+process.env.ADMIN_PASSWORD = 'test-admin-password';
+process.env.GPS_API_KEY = 'test-gps-key';
+process.env.BASE_URL = 'https://a1xpressnj.com';
+
+const { app, STATUSES } = require('../server');
+
+let server;
+let base;
+let cookie = '';
+
+async function request(pathname, options = {}) {
+  const response = await fetch(`${base}${pathname}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...(options.headers || {}) },
+  });
+  const text = await response.text();
+  let body;
+  try { body = JSON.parse(text); } catch { body = text; }
+  return { response, body };
+}
+
+test.before(async () => {
+  server = app.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('production flow preserves tracking, charges, edit, geocoding, quote, and GPS behavior', async () => {
+  assert.equal(STATUSES.length, 11);
+  assert.ok(STATUSES.includes('on_hold'));
+
+  let result = await request('/api/health');
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.database, 'file-dev');
+
+  result = await request('/api/admin/dashboard');
+  assert.equal(result.response.status, 401);
+
+  result = await request('/api/admin/login', {
+    method: 'POST', body: JSON.stringify({ password: 'wrong' }),
+  });
+  assert.equal(result.response.status, 401);
+
+  result = await request('/api/admin/login', {
+    method: 'POST', body: JSON.stringify({ password: 'test-admin-password' }),
+  });
+  assert.equal(result.response.status, 200);
+  cookie = result.response.headers.get('set-cookie').split(';')[0];
+  assert.match(cookie, /^session=/);
+
+  result = await request('/api/admin/customers', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Private Customer', company: 'Private Co', email: 'customer@example.com' }),
+  });
+  assert.equal(result.response.status, 201);
+  const customer = result.body.customer;
+
+  result = await request('/api/admin/shipments', {
+    method: 'POST',
+    body: JSON.stringify({
+      customerId: customer.id,
+      trackingNumber: 'A1X-TEST-1001',
+      status: 'in_transit',
+      serviceLevel: 'Same-day',
+      originCity: 'Freehold, NJ',
+      destinationCity: 'Brooklyn, NY',
+      shipperName: 'Secret Shipper',
+      recipientName: 'Secret Recipient',
+      shipperAddress: 'Secret Origin Address',
+      recipientAddress: 'Secret Destination Address',
+      currentLocationLabel: 'Staten Island, NY',
+      pieces: 2,
+      weight: '20 lb',
+    }),
+  });
+  assert.equal(result.response.status, 201, JSON.stringify(result.body));
+  let shipment = result.body.shipment;
+  assert.deepEqual([shipment.originLat, shipment.originLng], [40.2601, -74.2738]);
+  assert.deepEqual([shipment.destinationLat, shipment.destinationLng], [40.6782, -73.9442]);
+  assert.deepEqual([shipment.currentLocation.lat, shipment.currentLocation.lng], [40.5795, -74.1502]);
+
+  result = await request('/api/admin/invoices', {
+    method: 'POST',
+    body: JSON.stringify({
+      customerId: customer.id,
+      shipmentId: shipment.id,
+      status: 'sent',
+      originalPaymentMethod: 'Zelle',
+      paymentInstructions: 'Use the reference dispatch gave you.',
+      items: [
+        { description: 'Same-day courier service', qty: 1, unitAmountCents: 16500 },
+        { description: 'Fuel surcharge', qty: 1, unitAmountCents: 1450 },
+      ],
+    }),
+  });
+  assert.equal(result.response.status, 201, JSON.stringify(result.body));
+  const invoice = result.body.invoice;
+  assert.equal(invoice.totalCents, 17950);
+  assert.match(invoice.customerUrl, /^https:\/\/a1xpressnj\.com\/\?tracking=A1X-TEST-1001&chargesToken=/);
+
+  // Tracking-number search must not leak billing or party details.
+  result = await request('/api/track/A1X-TEST-1001');
+  assert.equal(result.response.status, 200);
+  const publicJson = JSON.stringify(result.body);
+  for (const forbidden of ['Secret Shipper', 'Secret Recipient', 'Private Customer', '17950', '$179.50', 'Zelle', invoice.number, 'charges', 'invoice']) {
+    assert.ok(!publicJson.includes(forbidden), `public tracking leaked ${forbidden}`);
+  }
+
+  result = await request('/api/track/A1X-TEST-1001/charges', {
+    method: 'POST', body: JSON.stringify({ token: 'wrong-token' }),
+  });
+  assert.equal(result.response.status, 401);
+  assert.ok(!JSON.stringify(result.body).includes('17950'));
+
+  result = await request('/api/track/A1X-TEST-1001/charges', {
+    method: 'POST', body: JSON.stringify({ token: invoice.token }),
+  });
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.charges.totalFormatted, '$179.50');
+  assert.equal(result.body.charges.originalPaymentMethod, 'Zelle');
+  assert.equal(result.body.charges.supportPhone, '732-431-9112');
+  assert.equal(result.body.charges.supportEmail, 'info@a1xpress.co');
+
+  // Label-only edit with stale Staten Island coordinates must geocode Newark.
+  result = await request(`/api/admin/shipments/${shipment.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      status: 'on_hold',
+      currentLocationLabel: 'Newark, NJ',
+      currentLat: 40.5795,
+      currentLng: -74.1502,
+      driverName: 'Test Driver',
+      vehicle: 'Cargo Van 12',
+    }),
+  });
+  assert.equal(result.response.status, 200, JSON.stringify(result.body));
+  shipment = result.body.shipment;
+  assert.equal(shipment.status, 'on_hold');
+  assert.deepEqual([shipment.currentLocation.lat, shipment.currentLocation.lng], [40.7357, -74.1724]);
+  assert.equal(shipment.events.at(-1).status, 'on_hold');
+  assert.equal(shipment.events.at(-1).city, 'Newark, NJ');
+
+  result = await request(`/api/admin/shipments/${shipment.id}/events`, {
+    method: 'POST',
+    body: JSON.stringify({ status: 'at_facility', city: 'Elizabeth, NJ' }),
+  });
+  assert.equal(result.response.status, 201);
+  assert.deepEqual(
+    [result.body.shipment.currentLocation.lat, result.body.shipment.currentLocation.lng],
+    [40.6640, -74.2107]
+  );
+
+  result = await request('/api/quotes', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Quote Person', email: 'quote@example.com', pickupCity: 'Freehold, NJ', deliveryCity: 'Brooklyn, NY',
+    }),
+  });
+  assert.equal(result.response.status, 201);
+
+  result = await request('/api/gps/ping', {
+    method: 'POST',
+    headers: { 'x-api-key': 'test-gps-key' },
+    body: JSON.stringify({ trackingNumber: 'A1X-TEST-1001', lat: 40.7, lng: -74.1, label: 'En route' }),
+  });
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.currentLocation.label, 'En route');
+
+  result = await request(`/api/admin/invoices/${invoice.id}`, {
+    method: 'PATCH', body: JSON.stringify({ status: 'paid' }),
+  });
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.invoice.status, 'paid');
+  assert.ok(result.body.invoice.paidAt);
+
+  result = await request(`/api/admin/invoices/${invoice.id}`, {
+    method: 'PATCH', body: JSON.stringify({ status: 'void' }),
+  });
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.invoice.status, 'void');
+  assert.equal(result.body.invoice.paidAt, null);
+});

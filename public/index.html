@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A1 Xpress Tracking — Live Shipment Tracking</title>
+<meta name="description" content="Track your A1 Xpress same-day courier or trucking shipment live across NJ, NY, PA, CT, DE, and MD.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23082744%27/%3E%3Cpath d=%27M38 0h14a12 12 0 0 1 12 12v52H38z%27 fill=%27%23d71920%27/%3E%3Ctext x=%2732%27 y=%2742%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-size=%2726%27 font-weight=%27800%27 fill=%27white%27%3EA1%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">
+    <span class="brand-mark" aria-hidden="true">A1</span>
+    <span><strong id="brandName">A1 Xpress</strong><small id="brandTagline">Tracking · Trucking &amp; messenger service. On time, every time.</small></span>
+  </a>
+  <nav>
+    <a href="#track">Track</a>
+    <a href="#services">Services</a>
+    <a href="#quote">Get a quote</a>
+    <a class="nav-cta" id="brandPhone" href="tel:+17324319112">732-431-9112</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">A1 Xpress live tracking</p>
+      <h1>Trucking &amp; messenger service. On time, every time.</h1>
+      <p class="lede">Same-day courier and trucking across NJ, NY, PA, CT, DE, and MD — with live location, status timeline, ETA, and proof of delivery.</p>
+      <form id="trackForm" class="track-form">
+        <label class="sr-only" for="trackingInput">Tracking number</label>
+        <input id="trackingInput" name="tracking" placeholder="Enter tracking number" autocomplete="off" required>
+        <button type="submit">Track shipment</button>
+      </form>
+      <p class="hint">Your tracking number is on your A1 Xpress booking confirmation. If dispatch sent you a customer tracking link, open it to see your shipment and any charges together.</p>
+      <p id="trackError" class="error" role="alert" hidden></p>
+    </div>
+    <div class="hero-card">
+      <div class="hero-card-row"><span class="pulse-dot"></span> Flat-rate pricing · Reliable on-call deliveries 24/7</div>
+      <div class="route-line"><span></span><i></i><span class="route-mid"></span><i></i><span></span></div>
+      <div class="hero-card-grid">
+        <div><small>Trusted service</small><strong>50+ years</strong></div>
+        <div><small>Fleet</small><strong>60+ available vehicles</strong></div>
+        <div><small>Coverage</small><strong>NJ · NY · PA · CT · DE · MD</strong></div>
+        <div><small>Availability</small><strong class="accent-text">24/7 on-call</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="track" class="tracking-section" hidden>
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Shipment</p>
+        <h2 id="trackTitle">Tracking</h2>
+        <p id="trackMeta" class="muted"></p>
+      </div>
+      <span id="statusPill" class="status-pill"></span>
+    </div>
+    <div class="tracking-grid">
+      <div class="card map-card">
+        <div id="map" aria-label="Live shipment map"></div>
+        <p class="map-foot"><span class="pulse-dot"></span><span id="locationText">Locating…</span><span class="muted" id="refreshText"></span></p>
+      </div>
+      <div class="card">
+        <dl class="facts">
+          <div><dt>From</dt><dd id="factOrigin">—</dd></div>
+          <div><dt>To</dt><dd id="factDestination">—</dd></div>
+          <div><dt>Service</dt><dd id="factService">—</dd></div>
+          <div><dt>ETA</dt><dd id="factEta">—</dd></div>
+          <div><dt>Pieces / weight</dt><dd id="factPieces">—</dd></div>
+          <div><dt>Proof of delivery</dt><dd id="factPod">—</dd></div>
+        </dl>
+        <h3>Status timeline</h3>
+        <ol id="timeline" class="timeline"></ol>
+      </div>
+    </div>
+
+    <div class="card charges-card" id="chargesSection">
+      <div class="charges-head">
+        <div>
+          <h3>Shipment charges</h3>
+          <p class="muted" id="chargesIntro">Open your customer tracking link and any charges will appear here with your shipment.</p>
+        </div>
+      </div>
+      <p id="chargesError" class="error" role="alert" hidden></p>
+
+      <div id="chargesCard" hidden>
+        <div class="invoice-head">
+          <div>
+            <p class="eyebrow">Invoice <span id="chargesRef"></span></p>
+            <p class="muted" id="chargesMeta"></p>
+          </div>
+          <div style="text-align:right">
+            <span id="chargesStatus" class="badge"></span>
+            <div class="invoice-total" id="chargesTotal">—</div>
+            <small class="muted" id="chargesDue"></small>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:1rem">
+          <table>
+            <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead>
+            <tbody id="chargesItems"></tbody>
+          </table>
+        </div>
+        <p id="chargesNotes" class="muted"></p>
+        <div id="chargesPaid" class="success" hidden>✓ These charges are paid. Thank you.</div>
+        <div id="chargesPaymentBox" class="pay-box" hidden>
+          <p id="chargesPaymentInstruction" style="margin:0"></p>
+          <p id="chargesPaymentInstructions" class="muted" hidden></p>
+          <p class="muted" style="margin:.75rem 0 0">Problems paying? Contact A1 Xpress support at <a href="tel:+17324319112">732-431-9112</a> or <a href="mailto:info@a1xpress.co">info@a1xpress.co</a>.</p>
+        </div>
+        <div id="chargesVoid" class="notice" hidden>
+          These charges have been voided. Please contact A1 Xpress support at 732-431-9112 or info@a1xpress.co if you believe this is an error.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="services" class="services">
+    <p class="eyebrow">Services</p>
+    <h2>When time matters, so does transportation</h2>
+    <p class="muted">From urgent courier service to large-scale freight, A1 Xpress has the right vehicle for the job.</p>
+    <div class="service-grid">
+      <article class="card"><h3>Cars, SUVs &amp; pickup trucks</h3><p>Envelopes, small packages, medical deliveries, closing documents, plans, and legal documents.</p></article>
+      <article class="card"><h3>Cargo vans</h3><p>Graphics and signage, boxed goods, building supplies, lighting, and palletized boxes.</p></article>
+      <article class="card"><h3>Box trucks</h3><p>16ft and 26ft trucks for equipment, doors and windows, electrical supplies, solar panels, and store merchandise.</p></article>
+      <article class="card"><h3>Flatbeds</h3><p>48ft CDL flatbed capacity for lumber, steel, iron, switch towers, and other oversized freight.</p></article>
+      <article class="card"><h3>Tractor trailers</h3><p>53ft trailers for larger palletized freight, equipment, cabinets, furniture, and building materials.</p></article>
+      <article class="card"><h3>FTL &amp; LTL freight</h3><p>Full-truckload and less-than-truckload shipping matched to the cargo, route, and rate.</p></article>
+      <article class="card"><h3>Car carrier</h3><p>Vehicle transportation, port and terminal transport, and dealer auction or swap moves.</p></article>
+      <article class="card"><h3>Same-day &amp; on-call</h3><p>Flat-rate pricing with reliable on-call deliveries 24/7 across NJ, NY, PA, CT, DE, and MD.</p></article>
+    </div>
+    <div class="feature-strip">
+      <span>50+ years trusted service</span><span>60+ available vehicles</span><span>Flat-rate pricing</span><span>24/7 on-call deliveries</span><span>Live GPS tracking</span><span>Proof of delivery</span>
+    </div>
+  </section>
+
+  <section id="quote" class="quote-section">
+    <div>
+      <p class="eyebrow">Get a quote</p>
+      <h2>Request a delivery</h2>
+      <p class="muted">Tell A1 Xpress dispatch what is moving and where. You will get a flat-rate price and a tracking number once booked.</p>
+    </div>
+    <form id="quoteForm" class="card form-grid">
+      <label>Name*<input name="name" required autocomplete="name"></label>
+      <label>Company<input name="company" autocomplete="organization"></label>
+      <label>Email*<input name="email" type="email" required autocomplete="email"></label>
+      <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+      <label>Pickup city*<input name="pickupCity" required placeholder="Pickup city, ST"></label>
+      <label>Delivery city*<input name="deliveryCity" required placeholder="Delivery city, ST"></label>
+      <label>Service
+        <select name="service"><option>Same-day courier</option><option>Car / SUV / pickup</option><option>Cargo van</option><option>Box truck</option><option>Flatbed</option><option>Tractor trailer</option><option>FTL freight</option><option>LTL freight</option><option>Car carrier</option></select>
+      </label>
+      <label class="full">Details<textarea name="details" rows="3" placeholder="What is being delivered, ready time, special handling…"></textarea></label>
+      <button type="submit" class="full">Send request</button>
+      <p id="quoteMsg" class="full" role="status" hidden></p>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <strong id="footerBrand">A1 Xpress</strong>
+  <span id="footerContact">1 Broad Street Suite #17, Freehold, NJ 07728 · 732-431-9112 · info@a1xpress.co</span>
+  <a id="footerWebsite" href="https://www.a1xpress.co/">a1xpress.co</a>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

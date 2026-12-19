@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A1 Xpress Dispatch Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23082744%27/%3E%3Cpath d=%27M38 0h14a12 12 0 0 1 12 12v52H38z%27 fill=%27%23d71920%27/%3E%3Ctext x=%2732%27 y=%2742%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-size=%2726%27 font-weight=%27800%27 fill=%27white%27%3EA1%3C/text%3E%3C/svg%3E">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A1</span><span><strong id="brandName">A1 Xpress</strong><small>Tracking · Dispatch admin</small></span></a>
+  <nav><a href="/">Public site</a><button id="logoutBtn" class="ghost small" hidden>Log out</button></nav>
+</header>
+
+<main class="admin-wrap">
+  <section id="loginView" class="card login-card">
+    <h2>Dispatch login</h2>
+    <p class="muted">Enter the admin password set in <code>ADMIN_PASSWORD</code>.</p>
+    <form id="loginForm" class="stack">
+      <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+      <button type="submit">Log in</button>
+      <p id="loginError" class="error" hidden></p>
+    </form>
+  </section>
+
+  <section id="adminView" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="tabs" role="tablist">
+      <button data-tab="shipments" class="active">Shipments</button>
+      <button data-tab="invoices">Invoices &amp; billing</button>
+      <button data-tab="customers">Customers</button>
+      <button data-tab="quotes">Quote requests</button>
+    </div>
+    <p id="adminMsg" role="status" hidden></p>
+
+    <!-- Shipments -->
+    <div data-panel="shipments">
+      <div class="grid-2">
+        <form id="shipmentForm" class="card form-grid">
+          <h3 class="full" id="shipmentFormTitle">New shipment</h3>
+          <input type="hidden" name="id">
+          <label>Tracking number (blank = auto)<input name="trackingNumber" placeholder="A1X-####-#### (blank = auto)"></label>
+          <label>Customer<select name="customerId" id="shipmentCustomer"></select></label>
+          <label>Status<select name="status">
+            <option value="created">Shipment created</option><option value="picked_up">Picked up</option>
+            <option value="in_transit">In transit</option><option value="at_facility">At facility</option>
+            <option value="on_hold">On hold</option><option value="out_for_delivery">Out for delivery</option>
+            <option value="delivery_attempted">Delivery attempted</option><option value="exception">Delivery exception</option>
+            <option value="delivered">Delivered</option><option value="returned">Returned</option>
+            <option value="cancelled">Cancelled</option></select></label>
+          <label>Service level<input name="serviceLevel" placeholder="Same-day courier / box truck / FTL"></label>
+          <label>Origin city*<input name="originCity" required placeholder="Pickup city, ST"></label>
+          <label>Destination city*<input name="destinationCity" required placeholder="Delivery city, ST"></label>
+          <label>Origin latitude<input name="originLat" type="number" step="any" placeholder="Optional — map pin"></label>
+          <label>Origin longitude<input name="originLng" type="number" step="any" placeholder="Optional — map pin"></label>
+          <label>Destination latitude<input name="destinationLat" type="number" step="any" placeholder="Optional — map pin"></label>
+          <label>Destination longitude<input name="destinationLng" type="number" step="any" placeholder="Optional — map pin"></label>
+          <label>Shipper (admin only)<input name="shipperName"></label>
+          <label>Recipient (admin only)<input name="recipientName"></label>
+          <label>Shipper address (admin only)<input name="shipperAddress"></label>
+          <label>Recipient address (admin only)<input name="recipientAddress"></label>
+          <label>Driver<input name="driverName"></label>
+          <label>Vehicle<input name="vehicle"></label>
+          <label>ETA<input name="eta" type="datetime-local"></label>
+          <label>Pieces<input name="pieces" type="number" min="1" value="1"></label>
+          <label>Weight<input name="weight" placeholder="4 lb"></label>
+          <label>Current location (moves map pin)<input name="currentLocationLabel" placeholder="City, ST or address"></label>
+          <label>Update label shown to customer<input name="currentLocationEventLabel" placeholder="In transit"></label>
+          <label>Current latitude<input name="currentLat" type="number" step="any" placeholder="40.4862"></label>
+          <label>Current longitude<input name="currentLng" type="number" step="any" placeholder="-74.4518"></label>
+          <label>Signed by (if delivered)<input name="signedBy"></label>
+          <label>Admin note for location update<input name="currentLocationNote"></label>
+          <div class="full row-actions">
+            <button type="submit">Save shipment</button>
+            <button type="button" class="ghost" id="shipmentReset">Clear</button>
+          </div>
+        </form>
+
+        <form id="eventForm" class="card form-grid">
+          <h3 class="full">Add status / location update</h3>
+          <label class="full">Shipment<select name="shipmentId" id="eventShipment" required></select></label>
+          <label>Status<select name="status">
+            <option value="created">Shipment created</option><option value="picked_up">Picked up</option>
+            <option value="in_transit">In transit</option><option value="at_facility">At facility</option>
+            <option value="on_hold">On hold</option><option value="out_for_delivery">Out for delivery</option>
+            <option value="delivery_attempted">Delivery attempted</option><option value="exception">Delivery exception</option>
+            <option value="delivered">Delivered</option><option value="returned">Returned</option>
+            <option value="cancelled">Cancelled</option></select></label>
+          <label>City / location (moves map pin)<input name="city" placeholder="City, ST or address"></label>
+          <label class="full">Label shown to customer<input name="label" placeholder="Out for delivery"></label>
+          <label>Latitude<input name="lat" type="number" step="any" placeholder="40.4862"></label>
+          <label>Longitude<input name="lng" type="number" step="any" placeholder="-74.4518"></label>
+          <label>Signed by (if delivered)<input name="signedBy"></label>
+          <label>Note (admin)<input name="note"></label>
+          <button type="submit" class="full">Post update</button>
+          <p class="full muted">Tip: coordinates move the live map pin. Driver GPS pings can also post automatically via the API.</p>
+        </form>
+      </div>
+      <div class="card table-wrap" style="margin-top:1.2rem">
+        <table><thead><tr><th>Tracking</th><th>Status</th><th>Route</th><th>Driver</th><th>ETA</th><th></th></tr></thead>
+        <tbody id="shipmentsTable"></tbody></table>
+      </div>
+    </div>
+
+    <!-- Invoices -->
+    <div data-panel="invoices" hidden>
+      <div class="grid-2">
+        <form id="invoiceForm" class="card stack">
+          <h3>New invoice / fee bill</h3>
+          <label>Customer<select name="customerId" id="invoiceCustomer"></select></label>
+          <label>Shipment (optional)<select name="shipmentId" id="invoiceShipment"></select></label>
+          <div>
+            <strong>Line items</strong>
+            <div id="invoiceItems" style="margin-top:.5rem"></div>
+            <button type="button" class="ghost small" id="addItemBtn">+ Add item</button>
+          </div>
+          <label>Original purchase payment method
+            <select name="originalPaymentMethod" required>
+              <option value="">Select payment method</option>
+              <option>Card</option><option>Cash App</option><option>Zelle</option>
+              <option>Apple Pay</option><option>Bank transfer</option><option>Other</option>
+            </select>
+          </label>
+          <label>Payment instructions / reference (optional)<textarea name="paymentInstructions" rows="2" placeholder="Optional instructions or reference for the customer"></textarea></label>
+          <label>Due date<input name="dueDate" type="date"></label>
+          <label>Notes shown to customer<textarea name="notes" rows="2" placeholder="Thank you for your business."></textarea></label>
+          <button type="submit">Create invoice + customer tracking link</button>
+          <p class="muted">Send the billed customer their customer tracking link and this same itemized card appears on their shipment page. A tracking number alone never shows charges.</p>
+        </form>
+        <div class="card">
+          <h3>How billing works</h3>
+          <ol>
+            <li>Create an itemized invoice here and select the payment method the customer used for the original purchase.</li>
+            <li>Copy the customer tracking link from the invoice row and send it to the customer by email/text.</li>
+            <li>They open it and land on their shipment page with this same itemized charges card already visible.</li>
+            <li>The card tells them to pay using the same payment method used for their purchase and shows A1 Xpress support contact details if they have problems paying.</li>
+            <li>After payment is confirmed through that original method, mark the invoice paid here. Void it here if it should not be collected.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="card table-wrap" style="margin-top:1.2rem">
+        <table><thead><tr><th>Invoice &amp; charges</th><th>Customer</th><th>Shipment</th><th>Total</th><th>Due</th><th>Status</th><th>Customer access</th><th></th></tr></thead>
+        <tbody id="invoicesTable"></tbody></table>
+      </div>
+    </div>
+
+    <!-- Customers -->
+    <div data-panel="customers" hidden>
+      <div class="grid-2">
+        <form id="customerForm" class="card form-grid">
+          <h3 class="full">New customer</h3>
+          <label>Name<input name="name"></label>
+          <label>Company<input name="company"></label>
+          <label>Email<input name="email" type="email"></label>
+          <label>Phone<input name="phone"></label>
+          <label class="full">Notes<textarea name="notes" rows="2"></textarea></label>
+          <button type="submit" class="full">Add customer</button>
+        </form>
+        <div class="card table-wrap">
+          <table><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th></th></tr></thead>
+          <tbody id="customersTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quotes -->
+    <div data-panel="quotes" hidden>
+      <div class="card table-wrap">
+        <table><thead><tr><th>Received</th><th>From</th><th>Route</th><th>Service</th><th>Details</th><th>Status</th></tr></thead>
+        <tbody id="quotesTable"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>
