@@ -133,10 +133,12 @@ $('#shipmentForm').addEventListener('submit', async (e) => {
   const body = Object.fromEntries(new FormData(e.target));
   const idVal = body.id; delete body.id;
   try {
-    if (idVal) await api(`/api/admin/shipments/${idVal}`, { method: 'PUT', body: JSON.stringify(body) });
-    else await api('/api/admin/shipments', { method: 'POST', body: JSON.stringify(body) });
+    let result;
+    if (idVal) result = await api(`/api/admin/shipments/${idVal}`, { method: 'PUT', body: JSON.stringify(body) });
+    else result = await api('/api/admin/shipments', { method: 'POST', body: JSON.stringify(body) });
     e.target.reset(); $('#shipmentFormTitle').textContent = 'New shipment';
-    await refresh(); msg('Shipment saved.');
+    await refresh();
+    msg(!idVal && result.email?.sent ? 'Shipment saved. Tracking email sent to customer.' : (!idVal && result.email?.skipped ? `Shipment saved. Email not sent: ${result.email.reason}.` : 'Shipment saved.'));
   } catch (err) { msg(err.message, false); }
 });
 $('#shipmentReset').addEventListener('click', () => {
@@ -178,7 +180,7 @@ $('#invoiceForm').addEventListener('submit', async (e) => {
     unitAmountCents: Math.round(Number(row.querySelector('[data-item-amount]').value) * 100),
   })).filter((i) => i.description.trim());
   try {
-    const { invoice } = await api('/api/admin/invoices', {
+    const { invoice, email } = await api('/api/admin/invoices', {
       method: 'POST',
       body: JSON.stringify({
         customerId: fd.get('customerId'), shipmentId: fd.get('shipmentId'),
@@ -188,7 +190,7 @@ $('#invoiceForm').addEventListener('submit', async (e) => {
       }),
     });
     await refresh();
-    msg(`Invoice ${invoice.number} created. Customer tracking link copied — send it to the customer and their charges appear immediately: ${invoice.customerUrl}`);
+    msg(`Invoice ${invoice.number} created.${email?.sent ? ' Charges email sent to customer.' : ` Email not sent: ${email?.reason || 'unknown'}.`} Customer tracking link copied: ${invoice.customerUrl}`);
     try { await navigator.clipboard.writeText(invoice.customerUrl); } catch { /* clipboard optional */ }
   } catch (err) { msg(err.message, false); }
 });

@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { createStore } = require('./lib/store');
+const { sendMail } = require('./lib/mailer');
 
 // ---------- tiny .env loader (no dependency) ----------
 (function loadEnv() {
@@ -167,6 +168,45 @@ function paymentInstruction(inv) {
   return method
     ? `Pay using the same payment method used for your purchase: ${method}.`
     : 'Pay using the same payment method used for your purchase.';
+}
+
+function baseUrl(req) {
+  return (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+}
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function emailShell(title, bodyHtml, ctaText, ctaUrl) {
+  return `<div style="font-family:Arial,sans-serif;color:#10233b;line-height:1.55;max-width:640px;margin:0 auto;padding:24px">
+    <img src="https://a1xpressnj.com/a1-logo.png" alt="A1 Xpress" width="64" height="64" style="border-radius:12px">
+    <h1 style="font-size:24px;margin:18px 0 10px">${escHtml(title)}</h1>
+    ${bodyHtml}
+    <p style="margin:24px 0"><a href="${escHtml(ctaUrl)}" style="display:inline-block;background:#ed1c24;color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:12px">${escHtml(ctaText)}</a></p>
+    <p style="color:#5b6b7d">Questions? Message ${escHtml(BRAND.phone)} or email ${escHtml(BRAND.email)}.</p>
+    <p style="margin-top:28px"><strong>A1 Xpress Dispatch</strong><br>${escHtml(BRAND.email)}<br>${escHtml(BRAND.phone)}<br>https://a1xpressnj.com</p>
+  </div>`;
+}
+async function emailShipmentCreated(req, shipment, customer) {
+  if (!customer?.email || !isEmail(customer.email)) return { sent: false, skipped: true, reason: 'no customer email' };
+  const url = `${baseUrl(req)}/?tracking=${encodeURIComponent(shipment.trackingNumber)}`;
+  return sendMail({
+    to: customer.email,
+    subject: `Your A1 Xpress shipment ${shipment.trackingNumber} has been created`,
+    text: `Hello ${customer.company || customer.name || 'there'},\n\nYour A1 Xpress shipment ${shipment.trackingNumber} has been created.\nRoute: ${shipment.originCity} to ${shipment.destinationCity}\nStatus: ${STATUS_LABELS[shipment.status] || shipment.status}\n\nTrack it live here: ${url}\n\nQuestions? Message ${BRAND.phone} or email ${BRAND.email}.\n\nA1 Xpress Dispatch`,
+    html: emailShell('Your shipment has been created', `<p>Hello ${escHtml(customer.company || customer.name || 'there')},</p><p>Your A1 Xpress shipment <strong>${escHtml(shipment.trackingNumber)}</strong> has been created.</p><p><strong>Route:</strong> ${escHtml(shipment.originCity)} → ${escHtml(shipment.destinationCity)}<br><strong>Status:</strong> ${escHtml(STATUS_LABELS[shipment.status] || shipment.status)}</p>`, 'Track your shipment', url),
+  });
+}
+async function emailCharges(req, invoice, shipment, customer) {
+  if (!customer?.email || !isEmail(customer.email)) return { sent: false, skipped: true, reason: 'no customer email' };
+  const url = shipment
+    ? `${baseUrl(req)}/?tracking=${encodeURIComponent(shipment.trackingNumber)}&chargesToken=${invoice.token}`
+    : `${baseUrl(req)}/invoice.html?token=${invoice.token}`;
+  const total = money(invoiceTotal(invoice));
+  const method = cleanOriginalPaymentMethod(invoice.originalPaymentMethod);
+  return sendMail({
+    to: customer.email,
+    subject: `A1 Xpress charges for shipment ${shipment?.trackingNumber || invoice.number}: ${total}`,
+    text: `Hello ${customer.company || customer.name || 'there'},\n\nCharges have been added for your A1 Xpress shipment ${shipment?.trackingNumber || ''}.\nInvoice: ${invoice.number}\nTotal due: ${total}${invoice.dueDate ? `\nDue: ${invoice.dueDate}` : ''}${method ? `\nPay using the same payment method used for your purchase: ${method}.` : ''}\n\nView your shipment and charges here: ${url}\n\nQuestions? Message ${BRAND.phone} or email ${BRAND.email}.\n\nA1 Xpress Dispatch`,
+    html: emailShell('Charges added to your shipment', `<p>Hello ${escHtml(customer.company || customer.name || 'there')},</p><p>Charges have been added for your A1 Xpress shipment <strong>${escHtml(shipment?.trackingNumber || '')}</strong>.</p><p><strong>Invoice:</strong> ${escHtml(invoice.number)}<br><strong>Total due:</strong> ${escHtml(total)}${invoice.dueDate ? `<br><strong>Due:</strong> ${escHtml(invoice.dueDate)}` : ''}${method ? `<br><strong>Payment method:</strong> ${escHtml(method)}` : ''}</p>`, 'View shipment & charges', url),
+  });
 }
 
 // ---------- data store ----------
@@ -511,7 +551,9 @@ admin.post('/shipments', asyncHandler(async (req, res) => {
     db.shipments.unshift(shipment);
     return shipment;
   });
-  res.status(201).json({ shipment: saved });
+  const customer = snapshot.customers.find((c) => c.id === saved.customerId);
+  const email = await emailShipmentCreated(req, saved, customer);
+  res.status(201).json({ shipment: saved, email });
 }));
 admin.put('/shipments/:id', asyncHandler(async (req, res) => {
   const snapshot = await store.read();
@@ -687,7 +729,7 @@ admin.post('/invoices', asyncHandler(async (req, res) => {
   if (!items) return res.status(400).json({ error: 'Add at least one valid line item (description, qty, amount).' });
   const originalPaymentMethod = cleanOriginalPaymentMethod(b.originalPaymentMethod);
   if (b.originalPaymentMethod && !originalPaymentMethod) return res.status(400).json({ error: 'Choose the original purchase payment method.' });
-  const invoice = await store.mutate((db) => {
+  const created = await store.mutate((db) => {
   if (b.customerId && !db.customers.some((c) => c.id === b.customerId)) throw httpError(400, 'Customer not found.');
   if (b.shipmentId && !db.shipments.some((s) => s.id === b.shipmentId)) throw httpError(400, 'Shipment not found.');
   const inv = {
@@ -700,18 +742,21 @@ admin.post('/invoices', asyncHandler(async (req, res) => {
     paymentInstructions: clean(b.paymentInstructions, 1000),
     paidAt: null, createdAt: nowIso(), updatedAt: nowIso(),
   };
-  // Dispatch sends the customer tracking link and the charges card appears
-  // immediately for the billed customer. Plug Resend (email) or Twilio
-  // (SMS) in here to send the link automatically later.
   db.invoices.unshift(inv);
-  return adminInvoice(inv, req, db);
+  const shipment = db.shipments.find((s) => s.id === inv.shipmentId);
+  const customer = db.customers.find((c) => c.id === (inv.customerId || shipment?.customerId));
+  return { invoice: adminInvoice(inv, req, db), rawInvoice: inv, shipment, customer };
   });
-  res.status(201).json({ invoice });
+  const email = created.rawInvoice.status === 'sent'
+    ? await emailCharges(req, created.rawInvoice, created.shipment, created.customer)
+    : { sent: false, skipped: true, reason: 'draft invoice' };
+  res.status(201).json({ invoice: created.invoice, email });
 }));
 admin.patch('/invoices/:id', asyncHandler(async (req, res) => {
-  const invoice = await store.mutate((db) => {
+  const updated = await store.mutate((db) => {
   const inv = db.invoices.find((i) => i.id === req.params.id);
   if (!inv) throw httpError(404, 'Invoice not found.');
+  const previousStatus = inv.status;
   if (req.body?.status !== undefined) {
     const status = clean(req.body.status, 20);
     if (!['draft', 'sent', 'paid', 'void'].includes(status)) throw httpError(400, 'Invalid invoice status.');
@@ -727,18 +772,28 @@ admin.patch('/invoices/:id', asyncHandler(async (req, res) => {
     inv.paymentInstructions = clean(req.body.paymentInstructions, 1000);
   }
   inv.updatedAt = nowIso();
-  return adminInvoice(inv, req, db);
+  const shipment = db.shipments.find((s) => s.id === inv.shipmentId);
+  const customer = db.customers.find((c) => c.id === (inv.customerId || shipment?.customerId));
+  return { invoice: adminInvoice(inv, req, db), rawInvoice: inv, shipment, customer, previousStatus };
   });
-  res.json({ invoice });
+  const email = updated.previousStatus !== 'sent' && updated.rawInvoice.status === 'sent'
+    ? await emailCharges(req, updated.rawInvoice, updated.shipment, updated.customer)
+    : { sent: false, skipped: true, reason: 'no email trigger' };
+  res.json({ invoice: updated.invoice, email });
 }));
 admin.post('/invoices/:id/rotate-link', asyncHandler(async (req, res) => {
-  const invoice = await store.mutate((db) => {
+  const rotated = await store.mutate((db) => {
     const inv = db.invoices.find((i) => i.id === req.params.id);
     if (!inv) throw httpError(404, 'Invoice not found.');
     inv.token = token(); inv.tokenExpiresAt = newTokenExpiry(); inv.updatedAt = nowIso();
-    return adminInvoice(inv, req, db);
+    const shipment = db.shipments.find((s) => s.id === inv.shipmentId);
+    const customer = db.customers.find((c) => c.id === (inv.customerId || shipment?.customerId));
+    return { invoice: adminInvoice(inv, req, db), rawInvoice: inv, shipment, customer };
   });
-  res.json({ invoice });
+  const email = rotated.rawInvoice.status === 'sent'
+    ? await emailCharges(req, rotated.rawInvoice, rotated.shipment, rotated.customer)
+    : { sent: false, skipped: true, reason: 'draft invoice' };
+  res.json({ invoice: rotated.invoice, email });
 }));
 
 admin.get('/quotes', asyncHandler(async (req, res) => res.json({ quotes: (await store.read()).quotes })));
