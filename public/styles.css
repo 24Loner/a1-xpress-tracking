@@ -36,46 +36,40 @@ body{
 a{color:#fff}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
-/* Header — matches the in-chat A1 Xpress Tracking screenshot */
+/* Header — exact match to in-chat screenshot, without Dispatch */
 .site-header{
   position:sticky;top:0;z-index:1000;
   display:flex;justify-content:space-between;align-items:center;gap:1rem;
-  min-height:88px;padding:1rem clamp(1.15rem,4vw,3rem);
-  background:linear-gradient(180deg,rgba(8,43,77,.98),rgba(6,35,63,.97));
-  backdrop-filter:blur(14px);
-  box-shadow:0 12px 34px rgba(0,0,0,.22);
+  min-height:84px;padding:14px 18px;
+  background:#0a2f5a;
 }
 .site-header::after{
-  content:"";position:absolute;left:0;right:0;bottom:-7px;height:7px;
-  background:repeating-linear-gradient(115deg,var(--accent) 0 18px,transparent 18px 34px);
-  opacity:.95;pointer-events:none;
+  content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;
+  background:repeating-linear-gradient(115deg,#e51b23 0 22px,transparent 22px 38px);
+  pointer-events:none;
 }
-.brand{display:flex;align-items:center;gap:.85rem;text-decoration:none;color:#fff;min-width:0}
+.brand{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;min-width:0}
 .brand-logo{
   display:inline-flex;align-items:baseline;
   font-family:Arial Black,Inter,system-ui,sans-serif;
-  font-size:2.55rem;line-height:.85;font-weight:950;font-style:italic;letter-spacing:-.09em;
-  transform:skewX(-7deg);text-shadow:0 4px 18px rgba(0,0,0,.28);
+  font-size:2.65rem;line-height:.85;font-weight:950;font-style:italic;letter-spacing:-.08em;
+  transform:skewX(-6deg);
 }
-.logo-a{color:#fff}.logo-one{color:var(--accent)}
+.logo-a{color:#fff}.logo-one{color:#e51b23}
 .brand-wordmark{
-  display:inline-flex;align-items:baseline;gap:.28rem;
-  font-size:1.48rem;line-height:1;font-weight:950;letter-spacing:.015em;white-space:nowrap;
+  display:inline-flex;align-items:baseline;gap:0;
+  font-size:1.5rem;line-height:1;font-weight:950;letter-spacing:0;white-space:nowrap;
 }
-.wordmark-a1{color:var(--accent)}.wordmark-xpress{color:#fff}
-.site-header nav{display:flex;align-items:center;gap:.65rem}
-.site-header nav a{text-decoration:none;font-weight:750;font-size:.96rem;color:#dce9f7}
-.nav-link,.nav-phone{padding:.62rem .72rem;border-radius:999px}
-.nav-link:hover,.nav-phone:hover{background:rgba(255,255,255,.09);color:#fff}
-.nav-phone{color:#fff!important}
+.wordmark-a1{color:#e51b23}.wordmark-xpress{color:#fff}
+.site-header nav{display:flex;align-items:center}
+.site-header nav a{text-decoration:none}
 .nav-track{
   display:inline-flex;align-items:center;justify-content:center;
-  min-width:116px;padding:.92rem 1.55rem;font-size:1.06rem;border-radius:999px;
-  background:linear-gradient(180deg,#ff2a32,var(--accent-dark));
-  color:#fff!important;box-shadow:0 10px 24px rgba(237,28,36,.34),inset 0 1px 0 rgba(255,255,255,.28);
+  min-width:96px;height:52px;padding:0 22px;border-radius:999px;
+  background:#ed1c24;color:#fff!important;
+  font-size:1.18rem;font-weight:800;line-height:1;
 }
 .nav-track:hover{filter:brightness(1.07)}
-.nav-cta{background:var(--accent);color:#fff!important;padding:.55rem 1rem;border-radius:999px}
 
 main{width:min(1180px,100%);margin:0 auto;padding:0 clamp(.85rem,3.5vw,2rem)}
 .hero{padding:clamp(1.15rem,4vw,3.25rem) 0 clamp(1.4rem,4vw,3rem)}
@@ -263,11 +257,6 @@ th{color:var(--pink);font-size:.78rem;text-transform:uppercase;letter-spacing:.0
   #map{height:380px}
 }
 @media(max-width:640px){
-  .site-header{min-height:82px;padding:.9rem 1.15rem}
-  .brand{gap:.62rem}
-  .brand-logo{font-size:2.15rem}
-  .brand-wordmark{font-size:1.22rem}
-  .nav-track{min-width:98px;padding:.82rem 1.3rem}
   main{padding:0 .72rem}
   .hero{padding-top:1rem}
   .hero-card{border-radius:28px;padding:1.65rem 1.25rem 1.45rem}
@@ -286,10 +275,12 @@ th{color:var(--pink);font-size:.78rem;text-transform:uppercase;letter-spacing:.0
   #map{height:340px}
   .section-head{align-items:flex-start}
 }
-@media(max-width:390px){
-  .brand-wordmark{font-size:1.08rem}
-  .brand-logo{font-size:1.9rem}
-  .nav-track{min-width:88px}
+@media(max-width:380px){
+  .site-header{padding-inline:14px}
+  .brand{gap:10px}
+  .brand-logo{font-size:2.3rem}
+  .brand-wordmark{font-size:1.28rem}
+  .nav-track{min-width:86px;height:48px;padding-inline:18px;font-size:1.05rem}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
