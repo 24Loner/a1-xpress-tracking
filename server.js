@@ -782,4 +782,11 @@ if (require.main === module) {
     });
 }
 
-module.exports = { app, store, STATUSES, STATUS_LABELS };
+// Vercel's Express preset loads server.js directly and requires the default
+// export to be the Express app function. Attach named properties so tests and
+// api/index.js can still destructure { app, store, ... }.
+app.app = app;
+app.store = store;
+app.STATUSES = STATUSES;
+app.STATUS_LABELS = STATUS_LABELS;
+module.exports = app;
