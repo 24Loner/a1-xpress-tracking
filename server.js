@@ -34,7 +34,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BRAND = {
   name: process.env.BRAND_NAME || 'A1 Xpress',
   tagline: process.env.BRAND_TAGLINE || 'Tracking · Trucking & messenger service. On time, every time.',
-  phone: process.env.BRAND_PHONE || '732-431-9112',
+  phone: process.env.BRAND_PHONE || '+1 (513) 456-2059',
   email: process.env.BRAND_EMAIL || 'info@a1xpress.co',
   address: process.env.BRAND_ADDRESS || '1 Broad Street Suite #17, Freehold, NJ 07728',
   website: process.env.BRAND_WEBSITE || 'https://www.a1xpress.co/',

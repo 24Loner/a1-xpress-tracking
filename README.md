@@ -5,7 +5,7 @@ map, dispatch admin, customers, itemized invoices whose charges open from a
 customer tracking link, driver GPS intake, and quote requests.
 
 Verified public branding/details used in this build: **A1 Xpress**,
-1 Broad Street Suite #17, Freehold, NJ 07728; 732-431-9112;
+1 Broad Street Suite #17, Freehold, NJ 07728; +1 (513) 456-2059;
 info@a1xpress.co; same-day courier and trucking across NJ, NY, PA, CT, DE,
 and MD; flat-rate pricing; reliable on-call deliveries 24/7; 50+ years of
 trusted service; and 60+ available vehicles. Production hosting is prepared for Vercel at **a1xpressnj.com**, with
@@ -98,7 +98,7 @@ the original purchase payment method — Card, Cash App, Zelle, Apple Pay,
 Bank transfer, or Other — and may add payment instructions or a
 reference. The charges card tells the customer: “Pay using the
 same payment method used for your purchase: [method].” It also shows
-support contact details for problems paying: **732-431-9112** and
+support contact details for problems paying: **+1 (513) 456-2059** and
 **info@a1xpress.co**.
 
 There is no online payment page in this build and no public pay-now link,

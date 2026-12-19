@@ -136,7 +136,7 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   assert.equal(result.response.status, 200);
   assert.equal(result.body.charges.totalFormatted, '$179.50');
   assert.equal(result.body.charges.originalPaymentMethod, 'Zelle');
-  assert.equal(result.body.charges.supportPhone, '732-431-9112');
+  assert.equal(result.body.charges.supportPhone, '+1 (513) 456-2059');
   assert.equal(result.body.charges.supportEmail, 'info@a1xpress.co');
 
   // Label-only edit with stale Staten Island coordinates must geocode Newark.
