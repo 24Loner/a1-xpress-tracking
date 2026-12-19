@@ -11,40 +11,37 @@
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="/">
-    <span class="brand-mark" aria-hidden="true">A1</span>
-    <span><strong id="brandName">A1 Xpress</strong><small id="brandTagline">Tracking · Trucking &amp; messenger service. On time, every time.</small></span>
+  <a class="brand" href="/" aria-label="A1 Xpress Tracking home">
+    <span class="brand-logo" aria-hidden="true"><span class="logo-a">A</span><span class="logo-one">1</span></span>
+    <span class="brand-wordmark" aria-hidden="true"><span class="wordmark-a1">A1</span><span class="wordmark-xpress">XPRESS</span></span>
+    <span class="sr-only"><strong id="brandName">A1 Xpress</strong><small id="brandTagline">Tracking · Trucking &amp; messenger service. On time, every time.</small></span>
   </a>
-  <nav>
-    <a href="#track">Track</a>
-    <a href="#services">Services</a>
-    <a href="#quote">Get a quote</a>
-    <a class="nav-cta" id="brandPhone" href="tel:+17324319112">732-431-9112</a>
+  <nav aria-label="Primary">
+    <a class="nav-link" href="#services">Services</a>
+    <a class="nav-link" href="#quote">Get a quote</a>
+    <a class="nav-phone" id="brandPhone" href="tel:+17324319112">732-431-9112</a>
+    <a class="nav-track" href="#trackingInput">Track</a>
   </nav>
 </header>
 
 <main>
   <section class="hero">
-    <div class="hero-copy">
-      <p class="eyebrow">A1 Xpress live tracking</p>
+    <div class="hero-card">
+      <p class="eyebrow hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span><span>A1 Xpress live tracking · NJ · NY · PA · CT · DE · MD</span></p>
       <h1>Trucking &amp; messenger service. On time, every time.</h1>
-      <p class="lede">Same-day courier and trucking across NJ, NY, PA, CT, DE, and MD — with live location, status timeline, ETA, and proof of delivery.</p>
+      <p class="lede">Same-day courier &amp; trucking across NJ, NY, PA, CT, DE and MD. Flat-rate pricing, reliable on-call deliveries 24/7 — and live location, status, ETA and proof of delivery for every shipment.</p>
       <form id="trackForm" class="track-form">
         <label class="sr-only" for="trackingInput">Tracking number</label>
         <input id="trackingInput" name="tracking" placeholder="Enter tracking number" autocomplete="off" required>
-        <button type="submit">Track shipment</button>
+        <button type="submit"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg><span>Track shipment</span></button>
       </form>
-      <p class="hint">Your tracking number is on your A1 Xpress booking confirmation. If dispatch sent you a customer tracking link, open it to see your shipment and any charges together.</p>
+      <p class="hint">Your tracking number is on your booking confirmation — it looks like A1X-0000-0000. Call <a href="tel:+17324319112">732-431-9112</a> anytime, 24/7.</p>
       <p id="trackError" class="error" role="alert" hidden></p>
-    </div>
-    <div class="hero-card">
-      <div class="hero-card-row"><span class="pulse-dot"></span> Flat-rate pricing · Reliable on-call deliveries 24/7</div>
-      <div class="route-line"><span></span><i></i><span class="route-mid"></span><i></i><span></span></div>
-      <div class="hero-card-grid">
+      <div class="hero-stats" aria-label="A1 Xpress highlights">
         <div><small>Trusted service</small><strong>50+ years</strong></div>
         <div><small>Fleet</small><strong>60+ available vehicles</strong></div>
         <div><small>Coverage</small><strong>NJ · NY · PA · CT · DE · MD</strong></div>
-        <div><small>Availability</small><strong class="accent-text">24/7 on-call</strong></div>
+        <div><small>Availability</small><strong>24/7 on-call</strong></div>
       </div>
     </div>
   </section>
