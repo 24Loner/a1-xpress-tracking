@@ -37,7 +37,7 @@ const BRAND = {
   phone: process.env.BRAND_PHONE || '+1 (513) 456-2059',
   email: process.env.BRAND_EMAIL || 'info@a1xpress.co',
   address: process.env.BRAND_ADDRESS || '1 Broad Street Suite #17, Freehold, NJ 07728',
-  website: process.env.BRAND_WEBSITE || 'https://www.a1xpress.co/',
+  website: process.env.BRAND_WEBSITE || 'https://a1xpressnj.com/',
   primary: /^#[0-9a-f]{6}$/i.test(process.env.BRAND_PRIMARY || '') ? process.env.BRAND_PRIMARY : '#082744',
   accent: /^#[0-9a-f]{6}$/i.test(process.env.BRAND_ACCENT || '') ? process.env.BRAND_ACCENT : '#d71920',
 };
