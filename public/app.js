@@ -126,8 +126,10 @@ async function track(number, { scroll = true } = {}) {
     currentTracking = data.shipment.trackingNumber;
     chargesFor = currentTracking;
     renderShipment(data.shipment);
+    const hasChargesLink = new URLSearchParams(location.search).has('chargesToken')
+      || new URLSearchParams(location.search).has('invoiceToken');
     maybeShowCharges();
-    if (scroll) {
+    if (scroll && !hasChargesLink) {
       $('#trackingInput').blur();
       requestAnimationFrame(() => {
         $('.map-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -184,6 +186,14 @@ function renderCharges(charges) {
     const extra = $('#chargesPaymentInstructions');
     extra.textContent = charges.paymentInstructions || '';
     extra.hidden = !charges.paymentInstructions;
+    const method = charges.originalPaymentMethod || 'your original payment method';
+    const phone = charges.supportPhone || '+1 (513) 456-2059';
+    $('#chargesPaymentWriteup').textContent =
+      `To pay by ${method}, message ${phone} and we will send you the payment details for invoice ${charges.number}.`;
+    const action = $('#chargesPaymentAction');
+    action.textContent = `Message ${phone}`;
+    const body = `Hi A1 Xpress, I'm ready to pay ${charges.totalFormatted} for shipment ${charges.shipmentTrackingNumber || currentTracking} (invoice ${charges.number}) by ${method}. Please send me the payment details.`;
+    action.href = `sms:${phone.replace(/[^+\d]/g, '')}?&body=${encodeURIComponent(body)}`;
   }
 }
 
@@ -199,6 +209,9 @@ async function showChargesFromLink(linkToken) {
     if (!r.ok) throw new Error(data.error || 'That customer tracking link did not work.');
     chargesShownFor = currentTracking;
     renderCharges(data.charges);
+    requestAnimationFrame(() => {
+      $('#chargesCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     return true;
   } catch (e) {
     err.textContent = e.message;

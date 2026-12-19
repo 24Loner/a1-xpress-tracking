@@ -192,6 +192,8 @@ button.small{padding:.48rem .82rem;font-size:.88rem;border-radius:10px}
 .invoice-total{font-size:1.7rem;font-weight:950;color:#fff}
 .pay-box{margin-top:1.2rem;padding:1.2rem;border-radius:var(--radius);background:rgba(237,28,36,.12);border:1px solid rgba(237,28,36,.38)}
 .pay-box button{font-size:1.05rem;padding:1rem 1.6rem;width:100%}
+#chargesCard{scroll-margin-top:104px}
+.pay-action{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:1rem 1.6rem;border-radius:16px;background:var(--accent);color:#fff;font-size:1.05rem;font-weight:900;text-decoration:none;box-shadow:0 12px 28px rgba(237,28,36,.28)}
 .notice{background:rgba(245,197,66,.15);border:1px solid rgba(245,197,66,.45);color:#ffe29a;border-radius:14px;padding:1rem;font-weight:700}
 .success{background:rgba(46,204,113,.15);border:1px solid rgba(46,204,113,.45);color:#a7f3c5;border-radius:14px;padding:1rem;font-weight:800}
 
