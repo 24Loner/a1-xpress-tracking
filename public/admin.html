@@ -127,6 +127,18 @@
           <label>Due date<input name="dueDate" type="date"></label>
           <label>Notes shown to customer<textarea name="notes" rows="2" placeholder="Thank you for your business."></textarea></label>
           <button type="submit">Create invoice + customer tracking link</button>
+          <div id="createdInvoicePanel" class="success" hidden>
+            <strong id="createdInvoiceTitle">Charges created</strong>
+            <label style="display:grid;gap:.4rem;margin:.8rem 0">Customer charges link
+              <input id="createdInvoiceLink" readonly>
+            </label>
+            <div class="row-actions">
+              <button type="button" id="copyCreatedInvoiceLink">Copy link</button>
+              <a id="openCreatedInvoiceLink" class="badge" href="#" target="_blank" rel="noopener">Open link</a>
+              <button type="button" class="secondary" id="markCreatedInvoicePaid">Confirm charges paid</button>
+            </div>
+            <p id="createdInvoiceStatus" style="margin:.8rem 0 0"></p>
+          </div>
           <p class="muted">Send the billed customer their customer tracking link and this same itemized card appears on their shipment page. A tracking number alone never shows charges.</p>
         </form>
         <div class="card">

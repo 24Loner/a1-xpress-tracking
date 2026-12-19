@@ -3,6 +3,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (iso) => iso ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : '—';
 let state = { shipments: [], customers: [], invoices: [], quotes: [] };
+let lastCreatedInvoice = null;
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -75,12 +76,15 @@ function renderAll() {
     <td>${esc(i.customerName || '—')}</td><td>${esc(i.shipmentTrackingNumber || '—')}</td>
     <td><strong>${esc(i.totalFormatted)}</strong></td><td>${esc(i.dueDate || '—')}</td>
     <td><span class="badge ${esc(i.status)}">${esc(i.status)}</span></td>
-    <td><div class="row-actions">
-      <button class="ghost small" data-copy-link="${esc(i.customerUrl || i.invoiceUrl)}">Copy customer tracking link</button>
-      <a class="badge" href="${esc(i.customerUrl || i.invoiceUrl)}" target="_blank" rel="noopener">Open</a>
+    <td><div class="stack" style="gap:.5rem;min-width:240px">
+      <input readonly value="${esc(i.customerUrl || i.invoiceUrl)}" aria-label="Customer charges link for ${esc(i.number)}" onclick="this.select()">
+      <div class="row-actions">
+        <button class="ghost small" data-copy-link="${esc(i.customerUrl || i.invoiceUrl)}">Copy link</button>
+        <a class="badge" href="${esc(i.customerUrl || i.invoiceUrl)}" target="_blank" rel="noopener">Open</a>
+      </div>
     </div></td>
     <td><div class="row-actions">
-      ${i.status !== 'paid' ? `<button class="ghost small" data-invoice-status="paid" data-id="${i.id}">Mark paid</button>` : ''}
+      ${i.status !== 'paid' ? `<button class="small" data-invoice-status="paid" data-id="${i.id}">Confirm paid</button>` : '<span class="badge paid">Paid ✓</span>'}
       ${i.status !== 'void' ? `<button class="danger small" data-invoice-status="void" data-id="${i.id}">Void</button>` : ''}
       <button class="ghost small" data-rotate-link="${i.id}">New link</button>
     </div></td></tr>`).join('') || '<tr><td colspan="8">No invoices yet.</td></tr>';
@@ -171,6 +175,45 @@ function addItemRow(desc = '', qty = 1, amount = '') {
 addItemRow('Delivery service', 1, '');
 $('#addItemBtn').addEventListener('click', () => addItemRow());
 
+function showCreatedInvoice(invoice, email) {
+  lastCreatedInvoice = invoice;
+  const link = invoice.customerUrl || invoice.invoiceUrl;
+  $('#createdInvoicePanel').hidden = false;
+  $('#createdInvoiceTitle').textContent = `Charges created — ${invoice.number} · ${invoice.totalFormatted}`;
+  $('#createdInvoiceLink').value = link;
+  $('#openCreatedInvoiceLink').href = link;
+  const paidBtn = $('#markCreatedInvoicePaid');
+  paidBtn.hidden = invoice.status === 'paid';
+  paidBtn.textContent = invoice.status === 'paid' ? 'Paid ✓' : 'Confirm charges paid';
+  $('#createdInvoiceStatus').textContent = invoice.status === 'paid'
+    ? 'Paid ✓ — customer link now shows these charges as paid.'
+    : `${email?.sent ? 'Charges email sent to customer. ' : ''}Link stays here until you create another charge. Copy it anytime.`;
+  $('#createdInvoicePanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function copyText(text, input) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    if (input) { input.focus(); input.select(); return document.execCommand('copy'); }
+    return false;
+  }
+}
+$('#copyCreatedInvoiceLink').addEventListener('click', async () => {
+  const input = $('#createdInvoiceLink');
+  msg(await copyText(input.value, input) ? 'Customer charges link copied.' : 'Tap the link field, select all, and copy.');
+});
+$('#markCreatedInvoicePaid').addEventListener('click', async () => {
+  if (!lastCreatedInvoice) return;
+  if (!confirm(`Confirm charges ${lastCreatedInvoice.number} (${lastCreatedInvoice.totalFormatted}) have been paid?`)) return;
+  try {
+    const { invoice } = await api(`/api/admin/invoices/${lastCreatedInvoice.id}`, {
+      method: 'PATCH', body: JSON.stringify({ status: 'paid' }),
+    });
+    await refresh();
+    showCreatedInvoice(invoice);
+    msg('Charges confirmed paid. Customer link now shows Paid.');
+  } catch (err) { msg(err.message, false); }
+});
+
 $('#invoiceForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -190,8 +233,9 @@ $('#invoiceForm').addEventListener('submit', async (e) => {
       }),
     });
     await refresh();
-    msg(`Invoice ${invoice.number} created.${email?.sent ? ' Charges email sent to customer.' : ` Email not sent: ${email?.reason || 'unknown'}.`} Customer tracking link copied: ${invoice.customerUrl}`);
-    try { await navigator.clipboard.writeText(invoice.customerUrl); } catch { /* clipboard optional */ }
+    showCreatedInvoice(invoice, email);
+    await copyText(invoice.customerUrl || invoice.invoiceUrl, $('#createdInvoiceLink'));
+    msg(`Invoice ${invoice.number} created. Link copied and kept below.${email?.sent ? ' Charges email sent.' : ` Email not sent: ${email?.reason || 'unknown'}.`}`);
   } catch (err) { msg(err.message, false); }
 });
 
@@ -234,14 +278,18 @@ document.addEventListener('click', async (e) => {
       const s = state.shipments.find((x) => x.id === t.dataset.invoiceFor);
       if (s?.customerId) $('#invoiceCustomer').value = s.customerId;
     } else if (t.dataset.copyLink) {
-      await navigator.clipboard.writeText(t.dataset.copyLink);
-      msg('Customer tracking link copied — charges appear immediately from it.');
+      const copied = await copyText(t.dataset.copyLink); msg(copied ? 'Customer charges link copied.' : 'Copy failed — tap the link field and copy manually.', copied);
     } else if (t.dataset.invoiceStatus) {
-      await api(`/api/admin/invoices/${t.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ status: t.dataset.invoiceStatus }) });
-      await refresh(); msg(`Invoice marked ${t.dataset.invoiceStatus}.`);
+      if (t.dataset.invoiceStatus === 'paid' && !confirm('Confirm these charges have been paid? Customer link will show Paid.')) return;
+      const { invoice } = await api(`/api/admin/invoices/${t.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ status: t.dataset.invoiceStatus }) });
+      await refresh();
+      if (lastCreatedInvoice?.id === invoice.id) showCreatedInvoice(invoice);
+      msg(t.dataset.invoiceStatus === 'paid' ? 'Charges confirmed paid. Customer link now shows Paid.' : `Invoice marked ${t.dataset.invoiceStatus}.`);
     } else if (t.dataset.rotateLink) {
-      await api(`/api/admin/invoices/${t.dataset.rotateLink}/rotate-link`, { method: 'POST' });
-      await refresh(); msg('New customer tracking link generated — the old link no longer works. Copy it from the invoice row.');
+      const { invoice } = await api(`/api/admin/invoices/${t.dataset.rotateLink}/rotate-link`, { method: 'POST' });
+      await refresh();
+      showCreatedInvoice(invoice);
+      msg('New customer charges link generated — old link no longer works. New link is kept below.');
     } else if (t.dataset.deleteCustomer) {
       if (!confirm('Delete this customer?')) return;
       await api(`/api/admin/customers/${t.dataset.deleteCustomer}`, { method: 'DELETE' });
