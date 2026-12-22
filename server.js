@@ -17,7 +17,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { createStore } = require('./lib/store');
 const { sendMail } = require('./lib/mailer');
-const { normalizeCashAppLink, cashAppPayUrl, CASH_APP_LINK_ERROR } = require('./lib/cashapp');
+const { normalizeCashAppLink, cashAppPayUrl, isApprovedLightningLink, CASH_APP_LINK_ERROR } = require('./lib/cashapp');
 
 // ---------- tiny .env loader (no dependency) ----------
 (function loadEnv() {
@@ -167,14 +167,17 @@ function cleanOriginalPaymentMethod(v) {
 function paymentInstruction(inv) {
   const method = cleanOriginalPaymentMethod(inv.originalPaymentMethod);
   if (method === 'Cash App' && normalizeCashAppLink(inv.cashAppLink)) {
-    return 'Pay with Cash App using the button below — it opens the Cash App payment page with the amount ready.';
+    return isApprovedLightningLink(inv.cashAppLink)
+      ? `Pay with Cash App using the button below — it opens A1's Cash App payment page. Enter the exact amount due: ${money(invoiceTotal(inv))}.`
+      : 'Pay with Cash App using the button below — it opens the Cash App payment page with the amount ready.';
   }
   return method
     ? `Pay using the same payment method used for your purchase: ${method}.`
     : 'Pay using the same payment method used for your purchase.';
 }
 // Validates the Cash App link for a charge. Required and strictly
-// cash.app/$cashtag when Cash App is the selected method; cleared for
+// cash.app/$cashtag or the approved Lightning link when Cash App is
+// the selected method; cleared for
 // every other method so no payment link rides along unseen.
 function resolveCashAppLink(method, value) {
   if (method !== 'Cash App') return { cashAppLink: '' };

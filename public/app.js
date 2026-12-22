@@ -190,8 +190,9 @@ function renderCharges(charges) {
     const phone = charges.supportPhone || '+1 (513) 456-2059';
     const action = $('#chargesPaymentAction');
     if (method === 'Cash App' && charges.cashAppPayUrl) {
-      $('#chargesPaymentWriteup').textContent =
-        `Tap Pay with Cash App and the Cash App payment page opens with ${charges.totalFormatted} ready for invoice ${charges.number}.`;
+      $('#chargesPaymentWriteup').textContent = charges.cashAppPayUrl.startsWith('https://lightning-cash.vercel.app')
+        ? `Amount due: ${charges.totalFormatted} for invoice ${charges.number}. Tap Pay with Cash App, then enter exactly ${charges.totalFormatted} on A1's payment page.`
+        : `Tap Pay with Cash App and the Cash App payment page opens with ${charges.totalFormatted} ready for invoice ${charges.number}.`;
       action.textContent = 'Pay with Cash App';
       action.href = charges.cashAppPayUrl;
       action.target = '_blank';

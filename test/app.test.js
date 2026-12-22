@@ -139,8 +139,8 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   assert.equal(result.body.charges.supportPhone, '+1 (513) 456-2059');
   assert.equal(result.body.charges.supportEmail, 'dispatch@a1xpressnj.com');
 
-  // Cash App charges: link is required and must be a genuine cash.app link.
-  for (const badLink of [undefined, '', 'https://lightning-cash.vercel.app', 'https://example.com/$A1XpressTest']) {
+  // Cash App charges: link is required; cash.app or approved Lightning only.
+  for (const badLink of [undefined, '', 'https://lightning-cash.vercel.app.evil.com', 'http://lightning-cash.vercel.app', 'https://example.com/$A1XpressTest']) {
     result = await request('/api/admin/invoices', {
       method: 'POST',
       body: JSON.stringify({
@@ -194,6 +194,33 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   assert.equal(result.response.status, 200);
   assert.equal(result.body.charges.status, 'paid');
   assert.equal(result.body.charges.cashAppPayUrl, '');
+
+  // Approved Lightning link charge: pay URL is the exact approved page.
+  result = await request('/api/admin/invoices', {
+    method: 'POST',
+    body: JSON.stringify({
+      customerId: customer.id, shipmentId: shipment.id, status: 'sent',
+      originalPaymentMethod: 'Cash App', cashAppLink: 'https://lightning-cash.vercel.app/',
+      items: [{ description: 'Cash App Lightning test charge', qty: 1, unitAmountCents: 20450 }],
+    }),
+  });
+  assert.equal(result.response.status, 201, JSON.stringify(result.body));
+  const lightningInvoice = result.body.invoice;
+  assert.equal(lightningInvoice.cashAppLink, 'https://lightning-cash.vercel.app');
+  assert.equal(lightningInvoice.cashAppPayUrl, 'https://lightning-cash.vercel.app');
+  assert.match(lightningInvoice.paymentInstruction, /Enter the exact amount due: \$204\.50/);
+  result = await request('/api/track/A1X-TEST-1001');
+  for (const forbidden of ['lightning-cash', '20450', '$204.50', 'Cash App']) {
+    assert.ok(!JSON.stringify(result.body).includes(forbidden), `public tracking leaked ${forbidden}`);
+  }
+  result = await request('/api/track/A1X-TEST-1001/charges', {
+    method: 'POST', body: JSON.stringify({ token: lightningInvoice.token }),
+  });
+  assert.equal(result.body.charges.cashAppPayUrl, 'https://lightning-cash.vercel.app');
+  result = await request(`/api/admin/invoices/${lightningInvoice.id}`, {
+    method: 'PATCH', body: JSON.stringify({ status: 'paid' }),
+  });
+  assert.equal(result.body.invoice.cashAppPayUrl, '');
 
   // Label-only edit with stale Staten Island coordinates must geocode Newark.
   result = await request(`/api/admin/shipments/${shipment.id}`, {
