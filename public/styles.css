@@ -193,7 +193,8 @@ button.small{padding:.48rem .82rem;font-size:.88rem;border-radius:10px}
    Map/timeline render below it. Set server-side on first paint and again by
    app.js (which also moves the node to the top of <main>). */
 body.secure-charges .hero{display:none}
-body.secure-charges .charges-section{display:block;padding-top:clamp(1rem,3vw,1.8rem)}
+/* 32px = 8px header stripe (::after bottom:-8px) + 24px clear gap */
+body.secure-charges .charges-section{display:block;padding-top:32px}
 body.secure-charges .charges-card{margin-top:0}
 .charges-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
 .charges-head p{margin:.2rem 0 0}
@@ -295,7 +296,8 @@ th{color:var(--pink);font-size:.78rem;text-transform:uppercase;letter-spacing:.0
   body.secure-charges .brand-logo{font-size:2rem}
   body.secure-charges .brand-wordmark{font-size:1.15rem}
   body.secure-charges .nav-track{min-width:84px;height:44px;padding-inline:16px;font-size:1rem}
-  body.secure-charges .charges-section{padding-top:.65rem}
+  /* 28px = 8px header stripe + 20px clear gap, card not glued to header */
+  body.secure-charges .charges-section{padding-top:28px}
   .charges-section{padding-bottom:1.1rem}
   .charges-card,#invoiceCard{padding:.85rem .9rem;border-radius:16px;font-size:.92rem;line-height:1.35}
   .charges-head{gap:.5rem}
@@ -313,7 +315,7 @@ th{color:var(--pink);font-size:.78rem;text-transform:uppercase;letter-spacing:.0
   .charges-card th,#invoiceCard th{font-size:.66rem}
   #chargesNotes,#invNotes,#invShipment{margin:.5rem 0 0;font-size:.88rem}
   .charges-card .success,.charges-card .notice,#invoiceCard .success,#invoiceCard .notice{margin-top:.65rem;padding:.65rem .75rem;font-size:.9rem}
-  .charges-card .pay-box,#invoiceCard .pay-box{margin-top:.65rem;padding:.75rem;border-radius:14px}
+  .charges-card .pay-box,#invoiceCard .pay-box{margin-top:.55rem;padding:.7rem;border-radius:14px}
   .charges-card .pay-box p,#invoiceCard .pay-box p{font-size:.92rem;line-height:1.35}
   #chargesPaymentWriteup,#paymentWriteup{margin:.45rem 0!important}
   #chargesPaymentInstructions,#paymentInstructions{margin:.3rem 0 0}
