@@ -317,7 +317,34 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: '256kb' }));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1h' }));
+
+// Homepage HTML is never cached (a cached page made a correct fix look
+// unmade on the customer's phone). Secure customer charges links are marked
+// billing-first server-side so the FIRST paint already has the charges card
+// at the top with the hero hidden — no scroll, no flash of timeline/map.
+// app.js additionally moves the card node to the top of <main>, which also
+// covers phones still holding an older cached index.html.
+const indexHtmlPath = path.join(__dirname, 'public', 'index.html');
+app.get(['/', '/index.html'], (req, res) => {
+  let html = fs.readFileSync(indexHtmlPath, 'utf8');
+  if (req.query.chargesToken || req.query.invoiceToken) {
+    html = html
+      .replace('<body>', '<body class="secure-charges">')
+      .replace('<section id="chargesSection" class="charges-section" hidden>',
+        '<section id="chargesSection" class="charges-section">')
+      .replace('Open your customer tracking link and any charges will appear here with your shipment.',
+        'Loading your shipment charges…');
+  }
+  res.set('Cache-Control', 'no-store');
+  res.type('html').send(html);
+});
+app.use(express.static(path.join(__dirname, 'public'), {
+  extensions: ['html'],
+  maxAge: '1h',
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store');
+  },
+}));
 
 // simple rate limiter
 function rateLimit({ windowMs, max }) {
@@ -844,7 +871,10 @@ admin.patch('/quotes/:id', asyncHandler(async (req, res) => {
 app.use('/api/admin', admin);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('*', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(indexHtmlPath);
+});
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {

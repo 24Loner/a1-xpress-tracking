@@ -6,6 +6,30 @@ const fmtDate = (iso) => iso ? new Intl.DateTimeFormat('en-US', { dateStyle: 'me
 let map, markers = [], routeLine, currentTracking = null, refreshTimer = null;
 let chargesFor = null, chargesShownFor = null;
 
+// Secure customer charges link (chargesToken/invoiceToken in the URL): the
+// billing card is PHYSICALLY FIRST under the header — no hero, form, map or
+// timeline above it, zero scrolling. Scroll-based landing failed in
+// WhatsApp/iOS in-app browsers, so we move the node to the top of <main>
+// before anything async renders and show a loading placeholder there. This
+// also works with a cached older index.html (charges card nested in the
+// tracking section): the node itself is moved out to the top.
+const secureChargesLink = (() => {
+  const p = new URLSearchParams(location.search);
+  return Boolean(p.get('chargesToken') || p.get('invoiceToken'));
+})();
+function initSecureChargesView() {
+  if (!secureChargesLink) return;
+  document.body.classList.add('secure-charges');
+  const section = $('#chargesSection') || $('#charges');
+  const main = document.querySelector('main');
+  if (section && main && main.firstElementChild !== section) main.prepend(section);
+  if (section) section.hidden = false;
+  const intro = $('#chargesIntro');
+  if (intro) { intro.textContent = 'Loading your shipment charges…'; intro.hidden = false; }
+  window.scrollTo(0, 0);
+}
+initSecureChargesView();
+
 async function loadBrand() {
   try {
     const { brand } = await (await fetch('/api/config')).json();
@@ -89,6 +113,7 @@ function renderMap(s) {
 
 function renderShipment(s) {
   $('#track').hidden = false;
+  const cs = $('#chargesSection'); if (cs) cs.hidden = false;
   $('#trackTitle').textContent = s.trackingNumber;
   $('#trackMeta').textContent = `${s.originCity} → ${s.destinationCity} · Updated ${fmtDate(s.updatedAt)}`;
   $('#statusPill').textContent = s.statusLabel;
@@ -142,6 +167,13 @@ async function track(number, { scroll = true } = {}) {
   } catch (e) {
     err.textContent = e.message;
     err.hidden = false;
+    if (secureChargesLink) {
+      // Error state stays billing-card-first, not buried under the hero.
+      const ce = $('#chargesError');
+      ce.textContent = 'That customer tracking link did not work. Please open the latest link dispatch sent you, or contact A1 Xpress support for a new one.';
+      ce.hidden = false;
+      $('#chargesIntro').hidden = true;
+    }
   }
 }
 
@@ -209,38 +241,13 @@ function renderCharges(charges) {
   }
 }
 
-// Customer charges links must land straight on the billing card. A single
-// smooth scrollIntoView gets cancelled in WhatsApp/iOS in-app browsers when
-// the map/tiles/fonts shift layout during the animation, leaving the customer
-// at the timeline. Jump instantly instead, then quietly re-correct for a
-// couple of seconds while layout settles — stopping the moment the customer
-// scrolls/touches themselves so we never fight them. Works for links already
-// sent (no #charges anchor needed) and for new links that carry it.
-let chargesScrollTimers = [];
-function cancelChargesScroll() {
-  chargesScrollTimers.forEach(clearTimeout);
-  chargesScrollTimers = [];
-  window.removeEventListener('touchstart', cancelChargesScroll);
-  window.removeEventListener('wheel', cancelChargesScroll);
-  window.removeEventListener('keydown', cancelChargesScroll);
-}
+// Billing card is already physically first on secure links (see
+// initSecureChargesView); this is belt-and-braces only — pin to the top once
+// charges render so a restored scroll position can't hide the amount.
 function scrollToChargesCard() {
-  const card = $('#charges');
-  if (!card || $('#chargesCard').hidden) return;
+  if (!secureChargesLink) return;
   $('#trackingInput').blur();
-  cancelChargesScroll();
-  const jump = () => {
-    const header = document.querySelector('.site-header');
-    const offset = (header ? header.offsetHeight : 0) + 8;
-    const y = Math.max(0, card.getBoundingClientRect().top + window.scrollY - offset);
-    if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'auto' });
-  };
-  window.addEventListener('touchstart', cancelChargesScroll, { passive: true });
-  window.addEventListener('wheel', cancelChargesScroll, { passive: true });
-  window.addEventListener('keydown', cancelChargesScroll);
-  requestAnimationFrame(() => requestAnimationFrame(jump));
-  chargesScrollTimers = [80, 250, 600, 1200, 2000].map((ms) => setTimeout(jump, ms));
-  chargesScrollTimers.push(setTimeout(cancelChargesScroll, 2600));
+  window.scrollTo(0, 0);
 }
 
 async function showChargesFromLink(linkToken) {

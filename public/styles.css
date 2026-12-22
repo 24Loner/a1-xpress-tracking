@@ -186,6 +186,15 @@ button.small{padding:.48rem .82rem;font-size:.88rem;border-radius:10px}
 .timeline strong{display:block}
 .timeline small{color:var(--muted)}
 .charges-card{margin-top:1.2rem;scroll-margin-top:104px}
+.charges-section{padding:0 0 clamp(1.8rem,5vw,3.4rem)}
+.charges-section .charges-card{margin-top:0}
+/* Secure customer charges link: billing card is physically first under the
+   header — no hero/form above it, zero scrolling to the amount + Pay button.
+   Map/timeline render below it. Set server-side on first paint and again by
+   app.js (which also moves the node to the top of <main>). */
+body.secure-charges .hero{display:none}
+body.secure-charges .charges-section{display:block;padding-top:clamp(1rem,3vw,1.8rem)}
+body.secure-charges .charges-card{margin-top:0}
 .charges-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
 .charges-head p{margin:.2rem 0 0}
 .invoice-head{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}

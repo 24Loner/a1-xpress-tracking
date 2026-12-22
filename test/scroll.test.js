@@ -7,21 +7,29 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const appJs = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+const stylesCss = fs.readFileSync(path.join(root, 'public/styles.css'), 'utf8');
 const serverJs = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 
-test('customer charges link lands straight on the billing card', () => {
-  // Anchor target exists and new Dispatch links carry it.
+test('customer charges link is billing-card-first, not scroll-dependent', () => {
+  assert.match(indexHtml, /<section id="chargesSection" class="charges-section" hidden>/);
+  assert.ok(indexHtml.indexOf('id="chargesSection"') > indexHtml.indexOf('id="track"'));
+  assert.ok(indexHtml.indexOf('id="chargesSection"') < indexHtml.indexOf('id="services"'));
   assert.match(indexHtml, /class="card charges-card" id="charges"/);
   assert.match(serverJs, /chargesToken=\$\{inv\.token\}#charges/);
   assert.match(serverJs, /chargesToken=\$\{invoice\.token\}#charges/);
-  // Old links without the anchor still auto-scroll after charges render:
-  // instant jump (not a cancellable smooth scroll) with layout-shift
-  // corrections that stop when the customer scrolls themselves.
-  assert.match(appJs, /function scrollToChargesCard\(\)/);
+  assert.match(serverJs, /req\.query\.chargesToken \|\| req\.query\.invoiceToken/);
+  assert.match(serverJs, /<body class="secure-charges">/);
+  assert.match(serverJs, /Cache-Control', 'no-store'/);
+  assert.match(appJs, /function initSecureChargesView\(\)/);
+  assert.match(appJs, /main\.prepend\(section\)/);
+  assert.match(appJs, /Loading your shipment charges…/);
+  assert.match(appJs, /initSecureChargesView\(\);/);
+  assert.match(stylesCss, /body\.secure-charges \.hero\{display:none\}/);
+  assert.match(stylesCss, /body\.secure-charges \.charges-section\{display:block/);
+  assert.doesNotMatch(appJs, /charges.*scrollIntoView/);
   assert.match(appJs, /renderCharges\(data\.charges\);\s+scrollToChargesCard\(\);/);
-  assert.match(appJs, /window\.scrollTo\(\{ top: y, behavior: 'auto' \}\)/);
-  assert.match(appJs, /addEventListener\('touchstart', cancelChargesScroll/);
-  assert.doesNotMatch(appJs, /chargesCard'\)\.scrollIntoView\(\{ behavior: 'smooth'/);
-  // Public tracking search (no token) still scrolls to the map, not billing.
+  assert.match(indexHtml, /\/app\.js\?v=/);
+  assert.match(indexHtml, /\/styles\.css\?v=/);
   assert.match(appJs, /if \(scroll && !hasChargesLink\)/);
+  assert.match(appJs, /map-card'\)\.scrollIntoView/);
 });
