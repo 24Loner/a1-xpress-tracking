@@ -222,6 +222,25 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   });
   assert.equal(result.body.invoice.cashAppPayUrl, '');
 
+  // Other payment methods unchanged: Cash App link field is cleared,
+  // no Pay URL, prepared-message flow to +1 (513) 456-2059 stays.
+  for (const method of ['Zelle', 'Apple Pay', 'Card', 'Bank transfer', 'Other']) {
+    result = await request('/api/admin/invoices', {
+      method: 'POST',
+      body: JSON.stringify({
+        customerId: customer.id, shipmentId: shipment.id, status: 'sent',
+        originalPaymentMethod: method, cashAppLink: 'https://lightning-cash.vercel.app',
+        items: [{ description: `${method} test charge`, qty: 1, unitAmountCents: 5000 }],
+      }),
+    });
+    assert.equal(result.response.status, 201, `${method}: ${JSON.stringify(result.body)}`);
+    assert.equal(result.body.invoice.cashAppLink, '', `${method} must clear Cash App link`);
+    assert.equal(result.body.invoice.cashAppPayUrl, '', `${method} must have no Pay URL`);
+    assert.equal(result.body.invoice.paymentInstruction,
+      `Pay using the same payment method used for your purchase: ${method}.`);
+    assert.equal(result.body.invoice.supportPhone, '+1 (513) 456-2059');
+  }
+
   // Label-only edit with stale Staten Island coordinates must geocode Newark.
   result = await request(`/api/admin/shipments/${shipment.id}`, {
     method: 'PUT',
