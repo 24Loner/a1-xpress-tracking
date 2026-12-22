@@ -193,8 +193,11 @@ button.small{padding:.48rem .82rem;font-size:.88rem;border-radius:10px}
    Map/timeline render below it. Set server-side on first paint and again by
    app.js (which also moves the node to the top of <main>). */
 body.secure-charges .hero{display:none}
-/* 32px = 8px header stripe (::after bottom:-8px) + 24px clear gap */
-body.secure-charges .charges-section{display:block;padding-top:32px}
+/* 48px = 8px header stripe (::after bottom:-8px) + 40px clear gap.
+   scroll-margin: #charges anchor jump must land BELOW sticky navbar,
+   not glued under it (anchor aligns target top with viewport top). */
+body.secure-charges .charges-section{display:block;padding-top:48px;scroll-margin-top:132px}
+#chargesSection,#charges{scroll-margin-top:132px}
 body.secure-charges .charges-card{margin-top:0}
 .charges-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
 .charges-head p{margin:.2rem 0 0}
@@ -296,10 +299,13 @@ th{color:var(--pink);font-size:.78rem;text-transform:uppercase;letter-spacing:.0
   body.secure-charges .brand-logo{font-size:2rem}
   body.secure-charges .brand-wordmark{font-size:1.15rem}
   body.secure-charges .nav-track{min-width:84px;height:44px;padding-inline:16px;font-size:1rem}
-  /* 28px = 8px header stripe + 20px clear gap, card not glued to header */
-  body.secure-charges .charges-section{padding-top:28px}
+  /* 48px = 8px header stripe + 40px clear gap, card not glued to navbar.
+     scroll-margin 110px = 62px compact header + 8px stripe + 40px gap,
+     so the #charges anchor cannot slide the card under the sticky navbar. */
+  body.secure-charges .charges-section{padding-top:48px;scroll-margin-top:110px}
+  #chargesSection,#charges{scroll-margin-top:110px}
   .charges-section{padding-bottom:1.1rem}
-  .charges-card,#invoiceCard{padding:.85rem .9rem;border-radius:16px;font-size:.92rem;line-height:1.35}
+  .charges-card,#invoiceCard{padding:.75rem .9rem;border-radius:16px;font-size:.92rem;line-height:1.35}
   .charges-head{gap:.5rem}
   .charges-head h3{font-size:1.05rem;margin:0}
   .charges-head p{margin:.1rem 0 0;font-size:.88rem}

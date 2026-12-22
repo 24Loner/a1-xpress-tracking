@@ -35,16 +35,21 @@ test('customer charges link is billing-card-first, not scroll-dependent', () => 
 });
 
 test('billing card is compact on phones so it fits one viewport', () => {
-  assert.match(stylesCss, /\.charges-card,#invoiceCard\{padding:\.85rem \.9rem;border-radius:16px/);
+  assert.match(stylesCss, /\.charges-card,#invoiceCard\{padding:\.75rem \.9rem;border-radius:16px/);
   assert.match(stylesCss, /\.charges-card \.pay-action,#invoiceCard \.pay-action\{min-height:48px/);
   assert.match(stylesCss, /body\.secure-charges \.site-header\{min-height:62px/);
   assert.match(stylesCss, /\.charges-card \.pay-box,#invoiceCard \.pay-box\{margin-top:\.55rem;padding:\.7rem/);
-  assert.match(indexHtml, /styles\.css\?v=20261222-header-gap/);
+  assert.match(indexHtml, /styles\.css\?v=20261222-navbar-gap2/);
 });
 
 test('billing card sits below header stripe with a clear gap, not glued', () => {
   // header stripe is 8px tall hanging below header; padding includes it
   assert.match(stylesCss, /\.site-header::after\{[^}]*bottom:-8px;height:8px/);
-  assert.match(stylesCss, /body\.secure-charges \.charges-section\{display:block;padding-top:32px\}/); // 24px clear gap desktop
-  assert.match(stylesCss, /body\.secure-charges \.charges-section\{padding-top:28px\}/); // 20px clear gap mobile
+  assert.match(stylesCss, /body\.secure-charges \.charges-section\{display:block;padding-top:48px;scroll-margin-top:132px\}/); // 40px clear gap desktop
+  assert.match(stylesCss, /body\.secure-charges \.charges-section\{padding-top:48px;scroll-margin-top:110px\}/); // 40px clear gap mobile
+  // #charges anchor must not slide card under sticky navbar
+  assert.match(stylesCss, /#chargesSection,#charges\{scroll-margin-top:110px\}/);
+  // inline critical spacing survives a cached stylesheet
+  assert.match(indexHtml, /critical secure-view spacing/);
+  assert.match(indexHtml, /body\.secure-charges \.charges-section\{display:block;padding-top:48px/);
 });
