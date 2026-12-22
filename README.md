@@ -101,8 +101,16 @@ same payment method used for your purchase: [method].” It also shows
 support contact details for problems paying: **+1 (513) 456-2059** and
 **dispatch@a1xpressnj.com**.
 
-There is no online payment page in this build and no public pay-now link,
-account handle, wallet address, or payment-screenshot upload. Dispatch
+For Cash App charges, Dispatch must paste A1's Cash App link
+(`https://cash.app/$cashtag` or a bare `$cashtag`; every other domain is
+rejected). The billed customer's charges card then shows a **Pay with
+Cash App** button that opens that Cash App payment page with the charge
+total appended (`cash.app/$cashtag/204.50`) unless the link already
+carries an amount. The link and button appear only on the billed
+customer's private link — never on tracking-number search — and are
+removed once Dispatch confirms the charge paid. Other methods keep the
+prepared-message flow to +1 (513) 456-2059. There is no
+payment-screenshot upload. Dispatch
 marks an invoice paid manually only after payment is confirmed through
 the original purchase payment method, or voids it if it should not be
 collected.
