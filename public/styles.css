@@ -185,7 +185,7 @@ button.small{padding:.48rem .82rem;font-size:.88rem;border-radius:10px}
 .timeline li.latest::before{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 5px rgba(237,28,36,.20)}
 .timeline strong{display:block}
 .timeline small{color:var(--muted)}
-.charges-card{margin-top:1.2rem}
+.charges-card{margin-top:1.2rem;scroll-margin-top:104px}
 .charges-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}
 .charges-head p{margin:.2rem 0 0}
 .invoice-head{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}

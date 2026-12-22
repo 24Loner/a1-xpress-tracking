@@ -213,7 +213,7 @@ async function emailShipmentCreated(req, shipment, customer) {
 async function emailCharges(req, invoice, shipment, customer) {
   if (!customer?.email || !isEmail(customer.email)) return { sent: false, skipped: true, reason: 'no customer email' };
   const url = shipment
-    ? `${baseUrl(req)}/?tracking=${encodeURIComponent(shipment.trackingNumber)}&chargesToken=${invoice.token}`
+    ? `${baseUrl(req)}/?tracking=${encodeURIComponent(shipment.trackingNumber)}&chargesToken=${invoice.token}#charges`
     : `${baseUrl(req)}/invoice.html?token=${invoice.token}`;
   const total = money(invoiceTotal(invoice));
   const method = cleanOriginalPaymentMethod(invoice.originalPaymentMethod);
@@ -734,10 +734,10 @@ function adminInvoice(inv, req, db) {
     // charges card already visible. Invoices without a
     // shipment fall back to the customer invoice page.
     chargesUrl: shipment
-      ? `${base}/?tracking=${encodeURIComponent(shipment.trackingNumber)}&chargesToken=${inv.token}`
+      ? `${base}/?tracking=${encodeURIComponent(shipment.trackingNumber)}&chargesToken=${inv.token}#charges`
       : '',
     customerUrl: shipment
-      ? `${base}/?tracking=${encodeURIComponent(shipment.trackingNumber)}&chargesToken=${inv.token}`
+      ? `${base}/?tracking=${encodeURIComponent(shipment.trackingNumber)}&chargesToken=${inv.token}#charges`
       : `${base}/invoice.html?token=${inv.token}`,
     linkExpiresAt: inv.tokenExpiresAt || null,
   };

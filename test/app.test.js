@@ -114,7 +114,7 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   assert.equal(result.response.status, 201, JSON.stringify(result.body));
   const invoice = result.body.invoice;
   assert.equal(invoice.totalCents, 17950);
-  assert.match(invoice.customerUrl, /^https:\/\/a1xpressnj\.com\/\?tracking=A1X-TEST-1001&chargesToken=/);
+  assert.match(invoice.customerUrl, /^https:\/\/a1xpressnj\.com\/\?tracking=A1X-TEST-1001&chargesToken=[^#]+#charges$/);
 
   // Tracking-number search must not leak billing or party details.
   result = await request('/api/track/A1X-TEST-1001');

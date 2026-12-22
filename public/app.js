@@ -209,6 +209,40 @@ function renderCharges(charges) {
   }
 }
 
+// Customer charges links must land straight on the billing card. A single
+// smooth scrollIntoView gets cancelled in WhatsApp/iOS in-app browsers when
+// the map/tiles/fonts shift layout during the animation, leaving the customer
+// at the timeline. Jump instantly instead, then quietly re-correct for a
+// couple of seconds while layout settles — stopping the moment the customer
+// scrolls/touches themselves so we never fight them. Works for links already
+// sent (no #charges anchor needed) and for new links that carry it.
+let chargesScrollTimers = [];
+function cancelChargesScroll() {
+  chargesScrollTimers.forEach(clearTimeout);
+  chargesScrollTimers = [];
+  window.removeEventListener('touchstart', cancelChargesScroll);
+  window.removeEventListener('wheel', cancelChargesScroll);
+  window.removeEventListener('keydown', cancelChargesScroll);
+}
+function scrollToChargesCard() {
+  const card = $('#charges');
+  if (!card || $('#chargesCard').hidden) return;
+  $('#trackingInput').blur();
+  cancelChargesScroll();
+  const jump = () => {
+    const header = document.querySelector('.site-header');
+    const offset = (header ? header.offsetHeight : 0) + 8;
+    const y = Math.max(0, card.getBoundingClientRect().top + window.scrollY - offset);
+    if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'auto' });
+  };
+  window.addEventListener('touchstart', cancelChargesScroll, { passive: true });
+  window.addEventListener('wheel', cancelChargesScroll, { passive: true });
+  window.addEventListener('keydown', cancelChargesScroll);
+  requestAnimationFrame(() => requestAnimationFrame(jump));
+  chargesScrollTimers = [80, 250, 600, 1200, 2000].map((ms) => setTimeout(jump, ms));
+  chargesScrollTimers.push(setTimeout(cancelChargesScroll, 2600));
+}
+
 async function showChargesFromLink(linkToken) {
   const err = $('#chargesError');
   err.hidden = true;
@@ -221,9 +255,7 @@ async function showChargesFromLink(linkToken) {
     if (!r.ok) throw new Error(data.error || 'That customer tracking link did not work.');
     chargesShownFor = currentTracking;
     renderCharges(data.charges);
-    requestAnimationFrame(() => {
-      $('#chargesCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    scrollToChargesCard();
     return true;
   } catch (e) {
     err.textContent = e.message;
