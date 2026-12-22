@@ -286,6 +286,41 @@ th{color:var(--pink);font-size:.78rem;text-transform:uppercase;letter-spacing:.0
   #map{height:340px}
   .section-head{align-items:flex-start}
 }
+/* Compact billing card on phones: whole card (invoice, amount, Pay button,
+   support line) fits one viewport incl. WhatsApp in-app browser chrome —
+   no scrolling to see it all. Content unchanged, tap target stays >=44px. */
+@media(max-width:640px){
+  body.secure-charges .site-header{min-height:62px;padding:8px 14px}
+  body.secure-charges .brand{gap:10px}
+  body.secure-charges .brand-logo{font-size:2rem}
+  body.secure-charges .brand-wordmark{font-size:1.15rem}
+  body.secure-charges .nav-track{min-width:84px;height:44px;padding-inline:16px;font-size:1rem}
+  body.secure-charges .charges-section{padding-top:.65rem}
+  .charges-section{padding-bottom:1.1rem}
+  .charges-card,#invoiceCard{padding:.85rem .9rem;border-radius:16px;font-size:.92rem;line-height:1.35}
+  .charges-head{gap:.5rem}
+  .charges-head h3{font-size:1.05rem;margin:0}
+  .charges-head p{margin:.1rem 0 0;font-size:.88rem}
+  .charges-card .error{margin:.4rem 0 0;font-size:.9rem}
+  .invoice-head{gap:.6rem;flex-wrap:nowrap}
+  .charges-card .eyebrow,#invoiceCard .eyebrow{font-size:.68rem;margin:0 0 .15rem}
+  #chargesMeta,#invMeta{margin:0;font-size:.86rem}
+  .charges-card .badge,#invoiceCard .badge{padding:.08rem .5rem;font-size:.72rem}
+  .invoice-total{font-size:1.35rem;line-height:1.15}
+  #chargesDue,#invDue{font-size:.8rem}
+  .charges-card .table-wrap,#invoiceCard .table-wrap{margin-top:.55rem!important}
+  .charges-card th,.charges-card td,#invoiceCard th,#invoiceCard td{padding:.35rem .35rem;font-size:.86rem;line-height:1.3}
+  .charges-card th,#invoiceCard th{font-size:.66rem}
+  #chargesNotes,#invNotes,#invShipment{margin:.5rem 0 0;font-size:.88rem}
+  .charges-card .success,.charges-card .notice,#invoiceCard .success,#invoiceCard .notice{margin-top:.65rem;padding:.65rem .75rem;font-size:.9rem}
+  .charges-card .pay-box,#invoiceCard .pay-box{margin-top:.65rem;padding:.75rem;border-radius:14px}
+  .charges-card .pay-box p,#invoiceCard .pay-box p{font-size:.92rem;line-height:1.35}
+  #chargesPaymentWriteup,#paymentWriteup{margin:.45rem 0!important}
+  #chargesPaymentInstructions,#paymentInstructions{margin:.3rem 0 0}
+  .charges-card .pay-action,#invoiceCard .pay-action{min-height:48px;padding:.7rem 1rem;border-radius:13px;font-size:1rem}
+  .charges-card .pay-box .muted:last-child,#invoiceCard .pay-box .muted:last-child{margin:.5rem 0 0!important;font-size:.84rem}
+  .invoice-wrap{padding:.8rem .72rem 1.6rem}
+}
 @media(max-width:380px){
   .site-header{padding-inline:14px}
   .brand{gap:10px}

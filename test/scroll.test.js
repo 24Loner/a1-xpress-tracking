@@ -33,3 +33,11 @@ test('customer charges link is billing-card-first, not scroll-dependent', () => 
   assert.match(appJs, /if \(scroll && !hasChargesLink\)/);
   assert.match(appJs, /map-card'\)\.scrollIntoView/);
 });
+
+test('billing card is compact on phones so it fits one viewport', () => {
+  assert.match(stylesCss, /\.charges-card,#invoiceCard\{padding:\.85rem \.9rem;border-radius:16px/);
+  assert.match(stylesCss, /\.charges-card \.pay-action,#invoiceCard \.pay-action\{min-height:48px/);
+  assert.match(stylesCss, /body\.secure-charges \.site-header\{min-height:62px/);
+  assert.match(stylesCss, /\.charges-card \.pay-box,#invoiceCard \.pay-box\{margin-top:\.65rem;padding:\.75rem/);
+  assert.match(indexHtml, /styles\.css\?v=20261222-compact-card/);
+});
