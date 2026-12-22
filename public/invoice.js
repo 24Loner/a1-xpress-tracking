@@ -57,6 +57,23 @@ async function load() {
       const extra = $('#paymentInstructions');
       extra.textContent = inv.paymentInstructions || '';
       extra.hidden = !inv.paymentInstructions;
+      const method = inv.originalPaymentMethod || 'your original payment method';
+      const phone = inv.supportPhone || '+1 (513) 456-2059';
+      const action = $('#paymentAction');
+      if (method === 'Cash App' && inv.cashAppPayUrl) {
+        $('#paymentWriteup').textContent =
+          `Tap Pay with Cash App and the Cash App payment page opens with ${inv.totalFormatted} ready for invoice ${inv.number}.`;
+        action.textContent = 'Pay with Cash App';
+        action.href = inv.cashAppPayUrl;
+        action.target = '_blank';
+        action.rel = 'noopener';
+      } else {
+        $('#paymentWriteup').textContent =
+          `To pay by ${method}, message ${phone} and we will send you the payment details for invoice ${inv.number}.`;
+        action.textContent = `Message ${phone}`;
+        const body = `Hi A1 Xpress, I'm ready to pay ${inv.totalFormatted} for shipment ${inv.shipmentTrackingNumber || ''} (invoice ${inv.number}) by ${method}. Please send me the payment details.`;
+        action.href = `sms:${phone.replace(/[^+\d]/g, '')}?&body=${encodeURIComponent(body)}`;
+      }
     }
   } catch (e) {
     $('#invoiceError').textContent = e.message;

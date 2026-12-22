@@ -188,12 +188,23 @@ function renderCharges(charges) {
     extra.hidden = !charges.paymentInstructions;
     const method = charges.originalPaymentMethod || 'your original payment method';
     const phone = charges.supportPhone || '+1 (513) 456-2059';
-    $('#chargesPaymentWriteup').textContent =
-      `To pay by ${method}, message ${phone} and we will send you the payment details for invoice ${charges.number}.`;
     const action = $('#chargesPaymentAction');
-    action.textContent = `Message ${phone}`;
-    const body = `Hi A1 Xpress, I'm ready to pay ${charges.totalFormatted} for shipment ${charges.shipmentTrackingNumber || currentTracking} (invoice ${charges.number}) by ${method}. Please send me the payment details.`;
-    action.href = `sms:${phone.replace(/[^+\d]/g, '')}?&body=${encodeURIComponent(body)}`;
+    if (method === 'Cash App' && charges.cashAppPayUrl) {
+      $('#chargesPaymentWriteup').textContent =
+        `Tap Pay with Cash App and the Cash App payment page opens with ${charges.totalFormatted} ready for invoice ${charges.number}.`;
+      action.textContent = 'Pay with Cash App';
+      action.href = charges.cashAppPayUrl;
+      action.target = '_blank';
+      action.rel = 'noopener';
+    } else {
+      $('#chargesPaymentWriteup').textContent =
+        `To pay by ${method}, message ${phone} and we will send you the payment details for invoice ${charges.number}.`;
+      action.textContent = `Message ${phone}`;
+      action.removeAttribute('target');
+      action.removeAttribute('rel');
+      const body = `Hi A1 Xpress, I'm ready to pay ${charges.totalFormatted} for shipment ${charges.shipmentTrackingNumber || currentTracking} (invoice ${charges.number}) by ${method}. Please send me the payment details.`;
+      action.href = `sms:${phone.replace(/[^+\d]/g, '')}?&body=${encodeURIComponent(body)}`;
+    }
   }
 }
 

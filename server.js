@@ -17,6 +17,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { createStore } = require('./lib/store');
 const { sendMail } = require('./lib/mailer');
+const { normalizeCashAppLink, cashAppPayUrl, CASH_APP_LINK_ERROR } = require('./lib/cashapp');
 
 // ---------- tiny .env loader (no dependency) ----------
 (function loadEnv() {
@@ -165,9 +166,21 @@ function cleanOriginalPaymentMethod(v) {
 }
 function paymentInstruction(inv) {
   const method = cleanOriginalPaymentMethod(inv.originalPaymentMethod);
+  if (method === 'Cash App' && normalizeCashAppLink(inv.cashAppLink)) {
+    return 'Pay with Cash App using the button below — it opens the Cash App payment page with the amount ready.';
+  }
   return method
     ? `Pay using the same payment method used for your purchase: ${method}.`
     : 'Pay using the same payment method used for your purchase.';
+}
+// Validates the Cash App link for a charge. Required and strictly
+// cash.app/$cashtag when Cash App is the selected method; cleared for
+// every other method so no payment link rides along unseen.
+function resolveCashAppLink(method, value) {
+  if (method !== 'Cash App') return { cashAppLink: '' };
+  const cashAppLink = normalizeCashAppLink(value);
+  if (!cashAppLink) return { error: CASH_APP_LINK_ERROR };
+  return { cashAppLink };
 }
 
 function baseUrl(req) {
@@ -232,6 +245,13 @@ function invoicePublic(inv, db) {
     currency: 'USD',
     dueDate: inv.dueDate, notes: inv.notes, paidAt: inv.paidAt,
     originalPaymentMethod: cleanOriginalPaymentMethod(inv.originalPaymentMethod),
+    cashAppLink: cleanOriginalPaymentMethod(inv.originalPaymentMethod) === 'Cash App'
+      ? (normalizeCashAppLink(inv.cashAppLink) || '') : '',
+    // Pay button target only while unpaid; paid/void charges expose no
+    // payment link, so the customer page cannot offer Pay after Confirm Paid.
+    cashAppPayUrl: cleanOriginalPaymentMethod(inv.originalPaymentMethod) === 'Cash App'
+      && inv.status !== 'paid' && inv.status !== 'void'
+      ? cashAppPayUrl(inv.cashAppLink, invoiceTotal(inv)) : '',
     paymentInstructions: clean(inv.paymentInstructions, 1000),
     paymentInstruction: paymentInstruction(inv),
     supportPhone: BRAND.phone,
@@ -701,7 +721,7 @@ function adminInvoice(inv, req, db) {
   const shipment = db.shipments.find((s) => s.id === inv.shipmentId);
   const safeInv = Object.fromEntries([
     'id', 'number', 'customerId', 'shipmentId', 'status', 'items', 'dueDate',
-    'notes', 'originalPaymentMethod', 'paymentInstructions', 'paidAt',
+    'notes', 'originalPaymentMethod', 'cashAppLink', 'paymentInstructions', 'paidAt',
     'createdAt', 'updatedAt', 'token', 'tokenExpiresAt',
   ].filter((field) => field in inv).map((field) => [field, inv[field]]));
   return {
@@ -729,6 +749,8 @@ admin.post('/invoices', asyncHandler(async (req, res) => {
   if (!items) return res.status(400).json({ error: 'Add at least one valid line item (description, qty, amount).' });
   const originalPaymentMethod = cleanOriginalPaymentMethod(b.originalPaymentMethod);
   if (b.originalPaymentMethod && !originalPaymentMethod) return res.status(400).json({ error: 'Choose the original purchase payment method.' });
+  const cashApp = resolveCashAppLink(originalPaymentMethod, b.cashAppLink);
+  if (cashApp.error) return res.status(400).json({ error: cashApp.error });
   const created = await store.mutate((db) => {
   if (b.customerId && !db.customers.some((c) => c.id === b.customerId)) throw httpError(400, 'Customer not found.');
   if (b.shipmentId && !db.shipments.some((s) => s.id === b.shipmentId)) throw httpError(400, 'Shipment not found.');
@@ -739,6 +761,7 @@ admin.post('/invoices', asyncHandler(async (req, res) => {
     status: ['draft', 'sent'].includes(b.status) ? b.status : 'sent',
     items, dueDate: clean(b.dueDate, 20), notes: clean(b.notes, 1000),
     originalPaymentMethod,
+    cashAppLink: cashApp.cashAppLink,
     paymentInstructions: clean(b.paymentInstructions, 1000),
     paidAt: null, createdAt: nowIso(), updatedAt: nowIso(),
   };
@@ -767,6 +790,14 @@ admin.patch('/invoices/:id', asyncHandler(async (req, res) => {
     const originalPaymentMethod = cleanOriginalPaymentMethod(req.body.originalPaymentMethod);
     if (req.body.originalPaymentMethod && !originalPaymentMethod) throw httpError(400, 'Choose the original purchase payment method.');
     inv.originalPaymentMethod = originalPaymentMethod;
+  }
+  if (req.body?.originalPaymentMethod !== undefined || req.body?.cashAppLink !== undefined) {
+    const cashApp = resolveCashAppLink(
+      inv.originalPaymentMethod,
+      req.body?.cashAppLink !== undefined ? req.body.cashAppLink : inv.cashAppLink
+    );
+    if (cashApp.error) throw httpError(400, cashApp.error);
+    inv.cashAppLink = cashApp.cashAppLink;
   }
   if (req.body?.paymentInstructions !== undefined) {
     inv.paymentInstructions = clean(req.body.paymentInstructions, 1000);

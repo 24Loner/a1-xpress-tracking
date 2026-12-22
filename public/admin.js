@@ -71,7 +71,7 @@ function renderAll() {
         ${(i.items || []).map((it) => `<div>${esc(it.description)} × ${it.qty} — <strong>$${(it.qty * it.unitAmountCents / 100).toFixed(2)}</strong></div>`).join('')}
         <div>Total <strong>${esc(i.totalFormatted)}</strong>${i.dueDate ? ` · Due ${esc(i.dueDate)}` : ''}</div>
       </details>
-      <small>🔗 Customer tracking link${i.linkExpiresAt ? ` expires ${esc(fmtDate(i.linkExpiresAt))}` : ''}${i.originalPaymentMethod ? ` · Original payment method: ${esc(i.originalPaymentMethod)}` : ''}</small>
+      <small>🔗 Customer tracking link${i.linkExpiresAt ? ` expires ${esc(fmtDate(i.linkExpiresAt))}` : ''}${i.originalPaymentMethod ? ` · Original payment method: ${esc(i.originalPaymentMethod)}` : ''}${i.cashAppLink ? ` · Cash App: ${esc(i.cashAppLink)}` : ''}</small>
     </td>
     <td>${esc(i.customerName || '—')}</td><td>${esc(i.shipmentTrackingNumber || '—')}</td>
     <td><strong>${esc(i.totalFormatted)}</strong></td><td>${esc(i.dueDate || '—')}</td>
@@ -214,6 +214,17 @@ $('#markCreatedInvoicePaid').addEventListener('click', async () => {
   } catch (err) { msg(err.message, false); }
 });
 
+// Cash App link field only appears (and is required) for Cash App charges.
+function syncCashAppField() {
+  const form = $('#invoiceForm');
+  const isCashApp = form.originalPaymentMethod.value === 'Cash App';
+  $('#cashAppLinkField').hidden = !isCashApp;
+  $('#cashAppLinkInput').required = isCashApp;
+  if (!isCashApp) $('#cashAppLinkInput').value = '';
+}
+$('#invoiceForm').originalPaymentMethod.addEventListener('change', syncCashAppField);
+syncCashAppField();
+
 $('#invoiceForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -229,6 +240,7 @@ $('#invoiceForm').addEventListener('submit', async (e) => {
         customerId: fd.get('customerId'), shipmentId: fd.get('shipmentId'),
         dueDate: fd.get('dueDate'), notes: fd.get('notes'), items,
         originalPaymentMethod: fd.get('originalPaymentMethod'),
+        cashAppLink: fd.get('originalPaymentMethod') === 'Cash App' ? fd.get('cashAppLink') : '',
         paymentInstructions: fd.get('paymentInstructions'),
       }),
     });

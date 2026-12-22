@@ -123,6 +123,10 @@
               <option>Apple Pay</option><option>Bank transfer</option><option>Other</option>
             </select>
           </label>
+          <label id="cashAppLinkField" hidden>A1 Cash App link
+            <input name="cashAppLink" id="cashAppLinkInput" placeholder="https://cash.app/$YourCashtag or $YourCashtag" autocomplete="off">
+            <small class="muted">Required for Cash App charges. The customer button opens this Cash App payment page with the charge amount ready. Only cash.app/$cashtag links are accepted.</small>
+          </label>
           <label>Payment instructions / reference (optional)<textarea name="paymentInstructions" rows="2" placeholder="Optional instructions or reference for the customer"></textarea></label>
           <label>Due date<input name="dueDate" type="date"></label>
           <label>Notes shown to customer<textarea name="notes" rows="2" placeholder="Thank you for your business."></textarea></label>
@@ -147,7 +151,7 @@
             <li>Create an itemized invoice here and select the payment method the customer used for the original purchase.</li>
             <li>Copy the customer tracking link from the invoice row and send it to the customer by email/text.</li>
             <li>They open it and land on their shipment page with this same itemized charges card already visible.</li>
-            <li>The card tells them to pay using the same payment method used for their purchase and shows A1 Xpress support contact details if they have problems paying.</li>
+            <li>The card tells them to pay using the same payment method used for their purchase and shows A1 Xpress support contact details if they have problems paying. For Cash App charges, paste A1's cash.app/$cashtag link and the card gets a Pay with Cash App button that opens the Cash App payment page with the amount ready.</li>
             <li>After payment is confirmed through that original method, mark the invoice paid here. Void it here if it should not be collected.</li>
           </ol>
         </div>
