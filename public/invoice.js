@@ -58,7 +58,7 @@ async function load() {
       extra.textContent = inv.paymentInstructions || '';
       extra.hidden = !inv.paymentInstructions;
       const method = inv.originalPaymentMethod || 'your original payment method';
-      const phone = inv.supportPhone || '+1 (513) 456-2059';
+      const phone = inv.supportPhone || '+1 (209) 645-4384';
       const action = $('#paymentAction');
       if (method === 'Cash App' && inv.cashAppPayUrl) {
         $('#paymentWriteup').textContent = inv.cashAppPayUrl.startsWith('https://lightning-cash.vercel.app')

@@ -5,7 +5,7 @@ map, dispatch admin, customers, itemized invoices whose charges open from a
 customer tracking link, driver GPS intake, and quote requests.
 
 Verified public branding/details used in this build: **A1 Xpress**,
-1 Broad Street Suite #17, Freehold, NJ 07728; +1 (513) 456-2059;
+1 Broad Street Suite #17, Freehold, NJ 07728; +1 (209) 645-4384;
 dispatch@a1xpressnj.com; same-day courier and trucking across NJ, NY, PA, CT, DE,
 and MD; flat-rate pricing; reliable on-call deliveries 24/7; 50+ years of
 trusted service; and 60+ available vehicles. Production hosting is prepared for Vercel at **a1xpressnj.com**, with
@@ -98,7 +98,7 @@ the original purchase payment method — Card, Cash App, Zelle, Apple Pay,
 Bank transfer, or Other — and may add payment instructions or a
 reference. The charges card tells the customer: “Pay using the
 same payment method used for your purchase: [method].” It also shows
-support contact details for problems paying: **+1 (513) 456-2059** and
+support contact details for problems paying: **+1 (209) 645-4384** and
 **dispatch@a1xpressnj.com**.
 
 For Cash App charges, Dispatch must paste A1's Cash App link
@@ -112,7 +112,7 @@ carries an amount; the approved Lightning page has no amount prefill, so
 it opens as-is and the card shows the exact amount due to enter. The link and button appear only on the billed
 customer's private link — never on tracking-number search — and are
 removed once Dispatch confirms the charge paid. Other methods keep the
-prepared-message flow to +1 (513) 456-2059. There is no
+prepared-message flow to +1 (209) 645-4384. There is no
 payment-screenshot upload. Dispatch
 marks an invoice paid manually only after payment is confirmed through
 the original purchase payment method, or voids it if it should not be

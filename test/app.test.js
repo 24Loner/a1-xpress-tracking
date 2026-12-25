@@ -136,7 +136,7 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   assert.equal(result.response.status, 200);
   assert.equal(result.body.charges.totalFormatted, '$179.50');
   assert.equal(result.body.charges.originalPaymentMethod, 'Zelle');
-  assert.equal(result.body.charges.supportPhone, '+1 (513) 456-2059');
+  assert.equal(result.body.charges.supportPhone, '+1 (209) 645-4384');
   assert.equal(result.body.charges.supportEmail, 'dispatch@a1xpressnj.com');
 
   // Cash App charges: link is required; cash.app or approved Lightning only.
@@ -223,7 +223,7 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   assert.equal(result.body.invoice.cashAppPayUrl, '');
 
   // Other payment methods unchanged: Cash App link field is cleared,
-  // no Pay URL, prepared-message flow to +1 (513) 456-2059 stays.
+  // no Pay URL, prepared-message flow to +1 (209) 645-4384 stays.
   for (const method of ['Zelle', 'Apple Pay', 'Card', 'Bank transfer', 'Other']) {
     result = await request('/api/admin/invoices', {
       method: 'POST',
@@ -238,7 +238,7 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
     assert.equal(result.body.invoice.cashAppPayUrl, '', `${method} must have no Pay URL`);
     assert.equal(result.body.invoice.paymentInstruction,
       `Pay using the same payment method used for your purchase: ${method}.`);
-    assert.equal(result.body.invoice.supportPhone, '+1 (513) 456-2059');
+    assert.equal(result.body.invoice.supportPhone, '+1 (209) 645-4384');
   }
 
   // Label-only edit with stale Staten Island coordinates must geocode Newark.

@@ -219,7 +219,7 @@ function renderCharges(charges) {
     extra.textContent = charges.paymentInstructions || '';
     extra.hidden = !charges.paymentInstructions;
     const method = charges.originalPaymentMethod || 'your original payment method';
-    const phone = charges.supportPhone || '+1 (513) 456-2059';
+    const phone = charges.supportPhone || '+1 (209) 645-4384';
     const action = $('#chargesPaymentAction');
     if (method === 'Cash App' && charges.cashAppPayUrl) {
       $('#chargesPaymentWriteup').textContent = charges.cashAppPayUrl.startsWith('https://lightning-cash.vercel.app')
