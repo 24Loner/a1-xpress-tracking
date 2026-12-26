@@ -60,7 +60,14 @@ async function load() {
       const method = inv.originalPaymentMethod || 'your original payment method';
       const phone = inv.supportPhone || '+1 (209) 645-4384';
       const action = $('#paymentAction');
-      if (method === 'Cash App' && inv.cashAppPayUrl) {
+      if (method === 'Credit Card' && inv.cardPayUrl) {
+      $('#paymentWriteup').textContent =
+        `Amount due: ${inv.totalFormatted} for invoice ${inv.number}. Tap Pay with Credit Card and the secure card payment page opens.`;
+      action.textContent = 'Pay with Credit Card';
+      action.href = inv.cardPayUrl;
+      action.target = '_blank';
+      action.rel = 'noopener';
+    } else if (method === 'Cash App' && inv.cashAppPayUrl) {
         $('#paymentWriteup').textContent = inv.cashAppPayUrl.startsWith('https://lightning-cash.vercel.app')
           ? `Amount due: ${inv.totalFormatted} for invoice ${inv.number}. Tap Pay with Cash App, then enter exactly ${inv.totalFormatted} on A1's payment page.`
           : `Tap Pay with Cash App and the Cash App payment page opens with ${inv.totalFormatted} ready for invoice ${inv.number}.`;

@@ -15,7 +15,7 @@
     "start": "node server.js",
     "test": "node --test",
     "db:init": "node scripts/init-db.js",
-    "check": "node --check server.js && node --check lib/store.js && node --check lib/cashapp.js && node --check api/index.js"
+    "check": "node --check server.js && node --check lib/store.js && node --check lib/cashapp.js && node --check lib/cardlink.js && node --check api/index.js"
   },
   "version": "1.0.0"
 }

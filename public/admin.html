@@ -119,13 +119,17 @@
           <label>Original purchase payment method
             <select name="originalPaymentMethod" required>
               <option value="">Select payment method</option>
-              <option>Card</option><option>Cash App</option><option>Zelle</option>
+              <option>Card</option><option>Credit Card</option><option>Cash App</option><option>Zelle</option>
               <option>Apple Pay</option><option>Bank transfer</option><option>Other</option>
             </select>
           </label>
           <label id="cashAppLinkField" hidden>A1 Cash App link
             <input name="cashAppLink" id="cashAppLinkInput" placeholder="https://cash.app/$YourCashtag, $YourCashtag, or https://lightning-cash.vercel.app" autocomplete="off">
             <small class="muted">Required for Cash App charges. The customer button opens this payment page. Accepted: cash.app/$cashtag links (amount prefilled) or A1's approved https://lightning-cash.vercel.app link (customer enters the exact amount due shown on their charges card).</small>
+          </label>
+          <label id="cardPaymentLinkField" hidden>Credit card payment link
+            <input name="cardPaymentLink" id="cardPaymentLinkInput" placeholder="https://pay.example.com/invoice/123" autocomplete="off">
+            <small class="muted">Required for Credit Card charges. Paste the payment-page link for this charge. The customer only sees a Pay with Credit Card button — the link itself is not shown on their page.</small>
           </label>
           <label>Payment instructions / reference (optional)<textarea name="paymentInstructions" rows="2" placeholder="Optional instructions or reference for the customer"></textarea></label>
           <label>Due date<input name="dueDate" type="date"></label>
@@ -151,7 +155,7 @@
             <li>Create an itemized invoice here and select the payment method the customer used for the original purchase.</li>
             <li>Copy the customer tracking link from the invoice row and send it to the customer by email/text.</li>
             <li>They open it and land on their shipment page with this same itemized charges card already visible.</li>
-            <li>The card tells them to pay using the same payment method used for their purchase and shows A1 Xpress support contact details if they have problems paying. For Cash App charges, paste A1's cash.app/$cashtag link (amount prefilled) or the approved https://lightning-cash.vercel.app link (customer enters the exact amount due) and the card gets a Pay with Cash App button.</li>
+            <li>The card tells them to pay using the same payment method used for their purchase and shows A1 Xpress support contact details if they have problems paying. For Cash App charges, paste A1's cash.app/$cashtag link (amount prefilled) or the approved https://lightning-cash.vercel.app link (customer enters the exact amount due) and the card gets a Pay with Cash App button. For Credit Card charges, paste that charge's payment-page link and the card gets a Pay with Credit Card button (the link is never shown as text to the customer).</li>
             <li>After payment is confirmed through that original method, mark the invoice paid here. Void it here if it should not be collected.</li>
           </ol>
         </div>
@@ -190,6 +194,6 @@
     </div>
   </section>
 </main>
-<script src="/admin.js"></script>
+<script src="/admin.js?v=20261226-credit-card"></script>
 </body>
 </html>

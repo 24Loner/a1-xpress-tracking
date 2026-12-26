@@ -222,6 +222,57 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
   });
   assert.equal(result.body.invoice.cashAppPayUrl, '');
 
+  // Credit Card charges: manual https payment link required, button-only.
+  for (const badLink of [undefined, '', 'http://example.com/pay', 'javascript:alert(1)',
+    'data:text/html,hi', 'https://user:pass@example.com/pay']) {
+    result = await request('/api/admin/invoices', {
+      method: 'POST',
+      body: JSON.stringify({
+        customerId: customer.id, shipmentId: shipment.id, status: 'sent',
+        originalPaymentMethod: 'Credit Card', cardPaymentLink: badLink,
+        items: [{ description: 'Credit Card test charge', qty: 1, unitAmountCents: 17500 }],
+      }),
+    });
+    assert.equal(result.response.status, 400, `Credit Card link ${badLink} must be rejected`);
+    assert.match(result.body.error, /credit card payment link/);
+  }
+  result = await request('/api/admin/invoices', {
+    method: 'POST',
+    body: JSON.stringify({
+      customerId: customer.id, shipmentId: shipment.id, status: 'sent',
+      originalPaymentMethod: 'Credit Card', cardPaymentLink: 'https://example.com/pay',
+      items: [{ description: 'Credit Card test charge', qty: 1, unitAmountCents: 17500 }],
+    }),
+  });
+  assert.equal(result.response.status, 201, JSON.stringify(result.body));
+  const cardInvoice = result.body.invoice;
+  assert.equal(cardInvoice.cardPaymentLink, 'https://example.com/pay');
+  assert.equal(cardInvoice.cardPayUrl, 'https://example.com/pay');
+  assert.equal(cardInvoice.cashAppPayUrl, '');
+  assert.match(cardInvoice.paymentInstruction, /Amount due: \$175\.00/);
+  // Public tracking must not leak method/link/billing.
+  result = await request('/api/track/A1X-TEST-1001');
+  for (const forbidden of ['example.com', 'Credit Card', '17500', '$175.00']) {
+    assert.ok(!JSON.stringify(result.body).includes(forbidden), `public tracking leaked ${forbidden}`);
+  }
+  // Private charges: pay URL present, raw link field not exposed.
+  result = await request('/api/track/A1X-TEST-1001/charges', {
+    method: 'POST', body: JSON.stringify({ token: cardInvoice.token }),
+  });
+  assert.equal(result.body.charges.originalPaymentMethod, 'Credit Card');
+  assert.equal(result.body.charges.cardPayUrl, 'https://example.com/pay');
+  assert.equal(result.body.charges.cardPaymentLink, undefined);
+  // Confirm Paid removes the pay URL.
+  result = await request(`/api/admin/invoices/${cardInvoice.id}`, {
+    method: 'PATCH', body: JSON.stringify({ status: 'paid' }),
+  });
+  assert.equal(result.body.invoice.cardPayUrl, '');
+  result = await request('/api/track/A1X-TEST-1001/charges', {
+    method: 'POST', body: JSON.stringify({ token: cardInvoice.token }),
+  });
+  assert.equal(result.body.charges.status, 'paid');
+  assert.equal(result.body.charges.cardPayUrl, '');
+
   // Other payment methods unchanged: Cash App link field is cleared,
   // no Pay URL, prepared-message flow to +1 (209) 645-4384 stays.
   for (const method of ['Zelle', 'Apple Pay', 'Card', 'Bank transfer', 'Other']) {
@@ -229,13 +280,15 @@ test('production flow preserves tracking, charges, edit, geocoding, quote, and G
       method: 'POST',
       body: JSON.stringify({
         customerId: customer.id, shipmentId: shipment.id, status: 'sent',
-        originalPaymentMethod: method, cashAppLink: 'https://lightning-cash.vercel.app',
+        originalPaymentMethod: method, cashAppLink: 'https://lightning-cash.vercel.app', cardPaymentLink: 'https://example.com/pay',
         items: [{ description: `${method} test charge`, qty: 1, unitAmountCents: 5000 }],
       }),
     });
     assert.equal(result.response.status, 201, `${method}: ${JSON.stringify(result.body)}`);
     assert.equal(result.body.invoice.cashAppLink, '', `${method} must clear Cash App link`);
     assert.equal(result.body.invoice.cashAppPayUrl, '', `${method} must have no Pay URL`);
+    assert.equal(result.body.invoice.cardPaymentLink, '', `${method} must clear Credit Card link`);
+    assert.equal(result.body.invoice.cardPayUrl, '', `${method} must have no card Pay URL`);
     assert.equal(result.body.invoice.paymentInstruction,
       `Pay using the same payment method used for your purchase: ${method}.`);
     assert.equal(result.body.invoice.supportPhone, '+1 (209) 645-4384');

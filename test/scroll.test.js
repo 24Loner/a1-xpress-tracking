@@ -39,7 +39,7 @@ test('billing card is compact on phones so it fits one viewport', () => {
   assert.match(stylesCss, /\.charges-card \.pay-action,#invoiceCard \.pay-action\{min-height:48px/);
   assert.match(stylesCss, /body\.secure-charges \.site-header\{min-height:62px/);
   assert.match(stylesCss, /\.charges-card \.pay-box,#invoiceCard \.pay-box\{margin-top:\.55rem;padding:\.7rem/);
-  assert.match(indexHtml, /styles\.css\?v=20261222-navbar-gap2/);
+  assert.match(indexHtml, /styles\.css\?v=20261226-credit-card/);
 });
 
 test('billing card sits below header stripe with a clear gap, not glued', () => {

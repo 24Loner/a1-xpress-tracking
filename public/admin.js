@@ -71,7 +71,7 @@ function renderAll() {
         ${(i.items || []).map((it) => `<div>${esc(it.description)} × ${it.qty} — <strong>$${(it.qty * it.unitAmountCents / 100).toFixed(2)}</strong></div>`).join('')}
         <div>Total <strong>${esc(i.totalFormatted)}</strong>${i.dueDate ? ` · Due ${esc(i.dueDate)}` : ''}</div>
       </details>
-      <small>🔗 Customer tracking link${i.linkExpiresAt ? ` expires ${esc(fmtDate(i.linkExpiresAt))}` : ''}${i.originalPaymentMethod ? ` · Original payment method: ${esc(i.originalPaymentMethod)}` : ''}${i.cashAppLink ? ` · Cash App: ${esc(i.cashAppLink)}` : ''}</small>
+      <small>🔗 Customer tracking link${i.linkExpiresAt ? ` expires ${esc(fmtDate(i.linkExpiresAt))}` : ''}${i.originalPaymentMethod ? ` · Original payment method: ${esc(i.originalPaymentMethod)}` : ''}${i.cashAppLink ? ` · Cash App: ${esc(i.cashAppLink)}` : ''}${i.cardPaymentLink ? ` · Credit Card link saved` : ''}</small>
     </td>
     <td>${esc(i.customerName || '—')}</td><td>${esc(i.shipmentTrackingNumber || '—')}</td>
     <td><strong>${esc(i.totalFormatted)}</strong></td><td>${esc(i.dueDate || '—')}</td>
@@ -214,16 +214,22 @@ $('#markCreatedInvoicePaid').addEventListener('click', async () => {
   } catch (err) { msg(err.message, false); }
 });
 
-// Cash App link field only appears (and is required) for Cash App charges.
-function syncCashAppField() {
+// Payment link fields only appear (and are required) for their method:
+// Cash App link for Cash App charges, credit card payment link for
+// Credit Card charges. Hidden and cleared for every other method.
+function syncPaymentLinkFields() {
   const form = $('#invoiceForm');
   const isCashApp = form.originalPaymentMethod.value === 'Cash App';
   $('#cashAppLinkField').hidden = !isCashApp;
   $('#cashAppLinkInput').required = isCashApp;
   if (!isCashApp) $('#cashAppLinkInput').value = '';
+  const isCreditCard = form.originalPaymentMethod.value === 'Credit Card';
+  $('#cardPaymentLinkField').hidden = !isCreditCard;
+  $('#cardPaymentLinkInput').required = isCreditCard;
+  if (!isCreditCard) $('#cardPaymentLinkInput').value = '';
 }
-$('#invoiceForm').originalPaymentMethod.addEventListener('change', syncCashAppField);
-syncCashAppField();
+$('#invoiceForm').originalPaymentMethod.addEventListener('change', syncPaymentLinkFields);
+syncPaymentLinkFields();
 
 $('#invoiceForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -241,6 +247,7 @@ $('#invoiceForm').addEventListener('submit', async (e) => {
         dueDate: fd.get('dueDate'), notes: fd.get('notes'), items,
         originalPaymentMethod: fd.get('originalPaymentMethod'),
         cashAppLink: fd.get('originalPaymentMethod') === 'Cash App' ? fd.get('cashAppLink') : '',
+        cardPaymentLink: fd.get('originalPaymentMethod') === 'Credit Card' ? fd.get('cardPaymentLink') : '',
         paymentInstructions: fd.get('paymentInstructions'),
       }),
     });

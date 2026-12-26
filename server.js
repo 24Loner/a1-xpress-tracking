@@ -18,6 +18,7 @@ const crypto = require('crypto');
 const { createStore } = require('./lib/store');
 const { sendMail } = require('./lib/mailer');
 const { normalizeCashAppLink, cashAppPayUrl, isApprovedLightningLink, CASH_APP_LINK_ERROR } = require('./lib/cashapp');
+const { normalizeCardPaymentLink, CARD_LINK_ERROR } = require('./lib/cardlink');
 
 // ---------- tiny .env loader (no dependency) ----------
 (function loadEnv() {
@@ -159,13 +160,16 @@ function tokenValid(inv, supplied) {
   return Boolean(inv && supplied && safeEqual(inv.token, clean(supplied, 200))
     && (!inv.tokenExpiresAt || new Date(inv.tokenExpiresAt) > new Date()));
 }
-const ORIGINAL_PAYMENT_METHODS = ['Card', 'Cash App', 'Zelle', 'Apple Pay', 'Bank transfer', 'Other'];
+const ORIGINAL_PAYMENT_METHODS = ['Card', 'Credit Card', 'Cash App', 'Zelle', 'Apple Pay', 'Bank transfer', 'Other'];
 function cleanOriginalPaymentMethod(v) {
   const value = clean(v, 40);
   return ORIGINAL_PAYMENT_METHODS.includes(value) ? value : '';
 }
 function paymentInstruction(inv) {
   const method = cleanOriginalPaymentMethod(inv.originalPaymentMethod);
+  if (method === 'Credit Card' && normalizeCardPaymentLink(inv.cardPaymentLink)) {
+    return `Pay with Credit Card using the button below — it opens the secure card payment page. Amount due: ${money(invoiceTotal(inv))}.`;
+  }
   if (method === 'Cash App' && normalizeCashAppLink(inv.cashAppLink)) {
     return isApprovedLightningLink(inv.cashAppLink)
       ? `Pay with Cash App using the button below — it opens A1's Cash App payment page. Enter the exact amount due: ${money(invoiceTotal(inv))}.`
@@ -184,6 +188,16 @@ function resolveCashAppLink(method, value) {
   const cashAppLink = normalizeCashAppLink(value);
   if (!cashAppLink) return { error: CASH_APP_LINK_ERROR };
   return { cashAppLink };
+}
+// Credit Card link: Dispatch pastes the payment-page link manually per
+// charge. Required https link when Credit Card is selected; cleared for
+// every other method. The raw link is never rendered as visible text to
+// the customer — only as the Pay button href while unpaid.
+function resolveCardPaymentLink(method, value) {
+  if (method !== 'Credit Card') return { cardPaymentLink: '' };
+  const cardPaymentLink = normalizeCardPaymentLink(value);
+  if (!cardPaymentLink) return { error: CARD_LINK_ERROR };
+  return { cardPaymentLink };
 }
 
 function baseUrl(req) {
@@ -255,6 +269,9 @@ function invoicePublic(inv, db) {
     cashAppPayUrl: cleanOriginalPaymentMethod(inv.originalPaymentMethod) === 'Cash App'
       && inv.status !== 'paid' && inv.status !== 'void'
       ? cashAppPayUrl(inv.cashAppLink, invoiceTotal(inv)) : '',
+    cardPayUrl: cleanOriginalPaymentMethod(inv.originalPaymentMethod) === 'Credit Card'
+      && inv.status !== 'paid' && inv.status !== 'void'
+      ? normalizeCardPaymentLink(inv.cardPaymentLink) : '',
     paymentInstructions: clean(inv.paymentInstructions, 1000),
     paymentInstruction: paymentInstruction(inv),
     supportPhone: BRAND.phone,
@@ -751,7 +768,7 @@ function adminInvoice(inv, req, db) {
   const shipment = db.shipments.find((s) => s.id === inv.shipmentId);
   const safeInv = Object.fromEntries([
     'id', 'number', 'customerId', 'shipmentId', 'status', 'items', 'dueDate',
-    'notes', 'originalPaymentMethod', 'cashAppLink', 'paymentInstructions', 'paidAt',
+    'notes', 'originalPaymentMethod', 'cashAppLink', 'cardPaymentLink', 'paymentInstructions', 'paidAt',
     'createdAt', 'updatedAt', 'token', 'tokenExpiresAt',
   ].filter((field) => field in inv).map((field) => [field, inv[field]]));
   return {
@@ -781,6 +798,8 @@ admin.post('/invoices', asyncHandler(async (req, res) => {
   if (b.originalPaymentMethod && !originalPaymentMethod) return res.status(400).json({ error: 'Choose the original purchase payment method.' });
   const cashApp = resolveCashAppLink(originalPaymentMethod, b.cashAppLink);
   if (cashApp.error) return res.status(400).json({ error: cashApp.error });
+  const card = resolveCardPaymentLink(originalPaymentMethod, b.cardPaymentLink);
+  if (card.error) return res.status(400).json({ error: card.error });
   const created = await store.mutate((db) => {
   if (b.customerId && !db.customers.some((c) => c.id === b.customerId)) throw httpError(400, 'Customer not found.');
   if (b.shipmentId && !db.shipments.some((s) => s.id === b.shipmentId)) throw httpError(400, 'Shipment not found.');
@@ -792,6 +811,7 @@ admin.post('/invoices', asyncHandler(async (req, res) => {
     items, dueDate: clean(b.dueDate, 20), notes: clean(b.notes, 1000),
     originalPaymentMethod,
     cashAppLink: cashApp.cashAppLink,
+    cardPaymentLink: card.cardPaymentLink,
     paymentInstructions: clean(b.paymentInstructions, 1000),
     paidAt: null, createdAt: nowIso(), updatedAt: nowIso(),
   };
@@ -828,6 +848,14 @@ admin.patch('/invoices/:id', asyncHandler(async (req, res) => {
     );
     if (cashApp.error) throw httpError(400, cashApp.error);
     inv.cashAppLink = cashApp.cashAppLink;
+  }
+  if (req.body?.originalPaymentMethod !== undefined || req.body?.cardPaymentLink !== undefined) {
+    const card = resolveCardPaymentLink(
+      inv.originalPaymentMethod,
+      req.body?.cardPaymentLink !== undefined ? req.body.cardPaymentLink : inv.cardPaymentLink
+    );
+    if (card.error) throw httpError(400, card.error);
+    inv.cardPaymentLink = card.cardPaymentLink;
   }
   if (req.body?.paymentInstructions !== undefined) {
     inv.paymentInstructions = clean(req.body.paymentInstructions, 1000);

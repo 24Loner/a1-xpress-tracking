@@ -94,7 +94,7 @@ their dashboard.
 
 Dispatch generates and publishes charges only to the billed customer
 through the customer tracking link. When creating an invoice, staff select
-the original purchase payment method — Card, Cash App, Zelle, Apple Pay,
+the original purchase payment method — Card, Credit Card, Cash App, Zelle, Apple Pay,
 Bank transfer, or Other — and may add payment instructions or a
 reference. The charges card tells the customer: “Pay using the
 same payment method used for your purchase: [method].” It also shows
@@ -112,7 +112,10 @@ carries an amount; the approved Lightning page has no amount prefill, so
 it opens as-is and the card shows the exact amount due to enter. The link and button appear only on the billed
 customer's private link — never on tracking-number search — and are
 removed once Dispatch confirms the charge paid. Other methods keep the
-prepared-message flow to +1 (209) 645-4384. There is no
+prepared-message flow to +1 (209) 645-4384. For Credit Card charges,
+Dispatch pastes that charge's https payment-page link manually; the
+customer card shows a **Pay with Credit Card** button redirecting to it,
+and the raw link is never shown as visible text. There is no
 payment-screenshot upload. Dispatch
 marks an invoice paid manually only after payment is confirmed through
 the original purchase payment method, or voids it if it should not be

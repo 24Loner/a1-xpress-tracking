@@ -221,7 +221,14 @@ function renderCharges(charges) {
     const method = charges.originalPaymentMethod || 'your original payment method';
     const phone = charges.supportPhone || '+1 (209) 645-4384';
     const action = $('#chargesPaymentAction');
-    if (method === 'Cash App' && charges.cashAppPayUrl) {
+    if (method === 'Credit Card' && charges.cardPayUrl) {
+      $('#chargesPaymentWriteup').textContent =
+        `Amount due: ${charges.totalFormatted} for invoice ${charges.number}. Tap Pay with Credit Card and the secure card payment page opens.`;
+      action.textContent = 'Pay with Credit Card';
+      action.href = charges.cardPayUrl;
+      action.target = '_blank';
+      action.rel = 'noopener';
+    } else if (method === 'Cash App' && charges.cashAppPayUrl) {
       $('#chargesPaymentWriteup').textContent = charges.cashAppPayUrl.startsWith('https://lightning-cash.vercel.app')
         ? `Amount due: ${charges.totalFormatted} for invoice ${charges.number}. Tap Pay with Cash App, then enter exactly ${charges.totalFormatted} on A1's payment page.`
         : `Tap Pay with Cash App and the Cash App payment page opens with ${charges.totalFormatted} ready for invoice ${charges.number}.`;
